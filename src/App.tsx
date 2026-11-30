@@ -474,6 +474,25 @@ function AppContent({ initial, persist, backupCallbacks }: {
   const [activeBrush, setActiveBrush] = useState<BrushKind>(null);
   const [sessionAssignments, setSessionAssignments] = useState<SessionAssignment[]>([]);
 
+  useEffect(() => {
+    // Si el almacenamiento local tenía exactamente la semilla anterior de 3 empleados iniciales, incorporar los 3 por sede
+    const isLegacyInitialSeed =
+      employees.length === 3 &&
+      employees.some((e) => e.id === 'emp-1') &&
+      employees.some((e) => e.id === 'emp-2') &&
+      employees.some((e) => e.id === 'emp-3') &&
+      !employees.some((e) => e.id === 'emp-4');
+
+    if (isLegacyInitialSeed) {
+      setEmployees(seededEmployees);
+      const existingShiftIds = new Set(shifts.map((s) => s.id));
+      const missingShifts = seededShifts.filter((s) => !existingShiftIds.has(s.id));
+      if (missingShifts.length > 0) {
+        setShifts((prev) => [...prev, ...missingShifts]);
+      }
+    }
+  }, []);
+
   usePersistOnChange(KEY.employees, employees, persist);
   usePersistOnChange(KEY.periods, periods, persist);
   usePersistOnChange(KEY.shifts, shifts, persist);
@@ -1359,9 +1378,23 @@ function AppContent({ initial, persist, backupCallbacks }: {
               <small className="muted">Por defecto toma los últimos 4 dígitos del documento.</small>
             </label>
           </div>
-          <div className="row">
+          <div className="row" style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap' }}>
             <button className="primary" onClick={addEmployee}>
               Crear empleado
+            </button>
+            <button
+              type="button"
+              className="subtle"
+              onClick={() => {
+                if (window.confirm('¿Restablecer los datos demo a los 3 empleados iniciales por sede (9 en total) y sus turnos?')) {
+                  setEmployees(seededEmployees);
+                  setShifts(seededShifts);
+                  setCalculation(null);
+                }
+              }}
+              title="Restablece la lista inicial con 3 empleados por sede"
+            >
+              Restablecer demo (3 empleados por sede)
             </button>
           </div>
 

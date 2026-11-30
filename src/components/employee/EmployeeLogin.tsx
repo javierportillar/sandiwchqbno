@@ -176,7 +176,7 @@ export const EmployeeLogin: React.FC<EmployeeLoginProps> = ({
             <span>Acceso rápido de prueba</span>
           </div>
           <div className="demo-chips">
-            {employees.slice(0, 3).map((emp) => (
+            {employees.map((emp) => (
               <button
                 key={emp.id}
                 type="button"

@@ -245,6 +245,7 @@ export const defaultSettings: PayrollSettings = {
 };
 
 export const seededEmployees: Employee[] = [
+  // 3 empleados iniciales principales (1 por sede para retrocompatibilidad de índices 0, 1, 2)
   {
     id: 'emp-1',
     companyId: seededCompany.id,
@@ -253,7 +254,8 @@ export const seededEmployees: Employee[] = [
     documentId: '10101010',
     baseMonthlySalary: 1650000,
     active: true,
-    pin: '1010'
+    pin: '1010',
+    habitualShiftKind: 'normal'
   },
   {
     id: 'emp-2',
@@ -263,7 +265,8 @@ export const seededEmployees: Employee[] = [
     documentId: '20202020',
     baseMonthlySalary: 1550000,
     active: true,
-    pin: '2020'
+    pin: '2020',
+    habitualShiftKind: 'normal'
   },
   {
     id: 'emp-3',
@@ -274,7 +277,82 @@ export const seededEmployees: Employee[] = [
     baseMonthlySalary: 1700000,
     active: true,
     role: 'sala',
-    pin: '3030'
+    pin: '3030',
+    habitualShiftKind: 'partido'
+  },
+
+  // Empleados adicionales Unicentro (total 3 en Unicentro)
+  {
+    id: 'emp-4',
+    companyId: seededCompany.id,
+    branchId: 'branch-unicentro',
+    fullName: 'Carlos Andrés Gómez',
+    documentId: '10102020',
+    baseMonthlySalary: 1550000,
+    active: true,
+    pin: '2020',
+    habitualShiftKind: 'partido'
+  },
+  {
+    id: 'emp-5',
+    companyId: seededCompany.id,
+    branchId: 'branch-unicentro',
+    fullName: 'Daniela Morales',
+    documentId: '10103030',
+    baseMonthlySalary: 1600000,
+    active: true,
+    pin: '3030',
+    habitualShiftKind: 'doblado'
+  },
+
+  // Empleados adicionales Único (total 3 en Único)
+  {
+    id: 'emp-6',
+    companyId: seededCompany.id,
+    branchId: 'branch-unico',
+    fullName: 'Andrés Felipe Ospina',
+    documentId: '20203030',
+    baseMonthlySalary: 1550000,
+    active: true,
+    pin: '3030',
+    habitualShiftKind: 'partido'
+  },
+  {
+    id: 'emp-7',
+    companyId: seededCompany.id,
+    branchId: 'branch-unico',
+    fullName: 'Mariana Echeverry',
+    documentId: '20204040',
+    baseMonthlySalary: 1600000,
+    active: true,
+    pin: '4040',
+    habitualShiftKind: 'doblado'
+  },
+
+  // Empleados adicionales Avenida (total 3 en Avenida: sala y domicilio)
+  {
+    id: 'emp-8',
+    companyId: seededCompany.id,
+    branchId: 'branch-avenida',
+    fullName: 'Mateo Caicedo',
+    documentId: '30304040',
+    baseMonthlySalary: 1650000,
+    active: true,
+    role: 'sala',
+    pin: '4040',
+    habitualShiftKind: 'normal'
+  },
+  {
+    id: 'emp-9',
+    companyId: seededCompany.id,
+    branchId: 'branch-avenida',
+    fullName: 'Santiago Restrepo',
+    documentId: '30305050',
+    baseMonthlySalary: 1750000,
+    active: true,
+    role: 'domicilio',
+    pin: '5050',
+    habitualShiftKind: 'normal'
   }
 ];
 
@@ -324,5 +402,72 @@ export const seededShifts: Shift[] = [
     startTime: '09:00',
     endTime: '19:00',
     breakMinutes: 0
+  },
+  // Unicentro
+  {
+    id: 's-5',
+    employeeId: 'emp-4',
+    payPeriodId: 'period-2026-01-1',
+    date: '2026-01-02',
+    startTime: '11:00',
+    endTime: '14:00',
+    secondStart: '18:00',
+    secondEnd: '22:00',
+    breakMinutes: 0,
+    templateId: 'unicentro-ls-partido'
+  },
+  {
+    id: 's-6',
+    employeeId: 'emp-5',
+    payPeriodId: 'period-2026-01-1',
+    date: '2026-01-03',
+    startTime: '14:00',
+    endTime: '22:00',
+    breakMinutes: 0,
+    templateId: 'unicentro-ls-normal'
+  },
+  // Único
+  {
+    id: 's-7',
+    employeeId: 'emp-6',
+    payPeriodId: 'period-2026-01-1',
+    date: '2026-01-01',
+    startTime: '11:00',
+    endTime: '14:00',
+    secondStart: '18:00',
+    secondEnd: '21:00',
+    breakMinutes: 0,
+    templateId: 'unico-dj-partido'
+  },
+  {
+    id: 's-8',
+    employeeId: 'emp-7',
+    payPeriodId: 'period-2026-01-1',
+    date: '2026-01-02',
+    startTime: '14:00',
+    endTime: '21:30',
+    breakMinutes: 0,
+    templateId: 'unico-vs-normal'
+  },
+  // Avenida
+  {
+    id: 's-9',
+    employeeId: 'emp-8',
+    payPeriodId: 'period-2026-01-1',
+    date: '2026-01-02',
+    startTime: '14:00',
+    endTime: '22:00',
+    breakMinutes: 0,
+    templateId: 'avenida-sala-normal'
+  },
+  {
+    id: 's-10',
+    employeeId: 'emp-9',
+    payPeriodId: 'period-2026-01-1',
+    date: '2026-01-03',
+    startTime: '15:00',
+    endTime: '22:00',
+    breakMinutes: 0,
+    templateId: 'avenida-domi-normal'
   }
 ];
