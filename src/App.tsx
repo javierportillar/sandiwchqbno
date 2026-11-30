@@ -61,7 +61,20 @@ import {
   setStoredEmployeeSession,
   verifyAdminPin
 } from './lib/employeeAuth';
-import { Building2, UserCheck } from 'lucide-react';
+import {
+  Building2,
+  UserCheck,
+  Lock,
+  Users,
+  Calendar,
+  Clock,
+  DollarSign,
+  CheckCircle2,
+  AlertTriangle,
+  Sparkles,
+  Eye,
+  EyeOff
+} from 'lucide-react';
 
 const TABS: Array<{ id: AppTab; label: string }> = [
   { id: 'dashboard', label: 'Dashboard' },
@@ -93,6 +106,17 @@ const LABEL_BY_KEY: Record<keyof HourTotals, string> = {
   RN_DOM: 'RN DOMIN',
   HED_DOM: 'HED DOMIN',
   HEN_DOM: 'HEN DOMIN'
+};
+
+const MULTIPLIER_DESCRIPTIONS: Record<string, string> = {
+  RN: 'Recargo nocturno ordinario (+35%)',
+  HED: 'Hora extra diurna (+25%)',
+  HEN: 'Hora extra nocturna (+75%)',
+  DOM_DIURNO: 'Dominical/Festivo diurno (+80%)',
+  DOM_NOCT: 'Dominical/Festivo nocturno (+180%)',
+  RN_DOM: 'Recargo nocturno dominical (+115%)',
+  HED_DOM: 'Extra diurna dominical (+205%)',
+  HEN_DOM: 'Extra nocturna dominical (+255%)'
 };
 
 const toISO = (date: Date) => {
@@ -451,6 +475,9 @@ function AppContent({ initial, persist, backupCallbacks }: {
   const [adjustmentsByPeriod, setAdjustmentsByPeriod] = useState(initial.adjustments);
 
   const [selectedPeriodId, setSelectedPeriodId] = useState(periods[0]?.id ?? '');
+  const [showPeriodManager, setShowPeriodManager] = useState(false);
+  const [employeeFormError, setEmployeeFormError] = useState<string | null>(null);
+  const [showPins, setShowPins] = useState<Record<string, boolean>>({});
   const [scheduleView, setScheduleView] = useState<'week' | 'quincena'>('week');
   const [weekStartDate, setWeekStartDate] = useState(() => getInitialScheduleWeekStart(periods, shifts));
   const [branchFilter, setBranchFilter] = useState<string>('all');
@@ -589,11 +616,111 @@ function AppContent({ initial, persist, backupCallbacks }: {
     return map;
   }, [shifts]);
 
+  const periodShifts = useMemo(() => {
+    if (!selectedPeriod) return [];
+    return shifts.filter((s) => s.payPeriodId === selectedPeriod.id);
+  }, [shifts, selectedPeriod]);
+
+  const periodScheduledMinutes = useMemo(() => {
+    let minutes = 0;
+    for (const s of periodShifts) {
+      if (s.restDay) continue;
+      if (s.startTime && s.endTime) {
+        const [sh, sm] = s.startTime.split(':').map(Number);
+        const [eh, em] = s.endTime.split(':').map(Number);
+        let dur = (eh * 60 + em) - (sh * 60 + sm);
+        if (dur < 0) dur += 24 * 60;
+        minutes += dur;
+      }
+      if (s.secondStart && s.secondEnd) {
+        const [sh, sm] = s.secondStart.split(':').map(Number);
+        const [eh, em] = s.secondEnd.split(':').map(Number);
+        let dur = (eh * 60 + em) - (sh * 60 + sm);
+        if (dur < 0) dur += 24 * 60;
+        minutes += dur;
+      }
+    }
+    return minutes;
+  }, [periodShifts]);
+
+  const employeesWithPeriodShifts = useMemo(() => {
+    const ids = new Set(periodShifts.map((s) => s.employeeId));
+    return filteredEmployees.filter((e) => ids.has(e.id)).length;
+  }, [periodShifts, filteredEmployees]);
+
+  const branchMetrics = useMemo(() => {
+    return branches.map((branch) => {
+      const branchEmployees = employees.filter((e) => e.branchId === branch.id && e.active);
+      const branchEmployeeIds = new Set(branchEmployees.map((e) => e.id));
+      const branchShifts = periodShifts.filter(
+        (s) => (s.overrideBranchId ? s.overrideBranchId === branch.id : branchEmployeeIds.has(s.employeeId))
+      );
+      let branchMins = 0;
+      for (const s of branchShifts) {
+        if (s.restDay) continue;
+        if (s.startTime && s.endTime) {
+          const [sh, sm] = s.startTime.split(':').map(Number);
+          const [eh, em] = s.endTime.split(':').map(Number);
+          let dur = (eh * 60 + em) - (sh * 60 + sm);
+          if (dur < 0) dur += 24 * 60;
+          branchMins += dur;
+        }
+        if (s.secondStart && s.secondEnd) {
+          const [sh, sm] = s.secondStart.split(':').map(Number);
+          const [eh, em] = s.secondEnd.split(':').map(Number);
+          let dur = (eh * 60 + em) - (sh * 60 + sm);
+          if (dur < 0) dur += 24 * 60;
+          branchMins += dur;
+        }
+      }
+      return {
+        branch,
+        employeeCount: branchEmployees.length,
+        shiftCount: branchShifts.length,
+        hours: (branchMins / 60).toFixed(1)
+      };
+    });
+  }, [branches, employees, periodShifts]);
+
+  const calculationSummaryByBranch = useMemo(() => {
+    if (!calculation?.result) return [];
+    return branches.map((branch) => {
+      const branchSummaries = calculation.result.summaries.filter((s) => {
+        const emp = employees.find((e) => e.id === s.employeeId);
+        return emp?.branchId === branch.id;
+      });
+      const totalDevengado = branchSummaries.reduce((acc, s) => {
+        const baseQ = s.baseMonthlySalary / 2;
+        const auxT = s.baseMonthlySalary <= 2 * (settings.smlmv ?? 1423500) ? (settings.transportAllowance ?? 162000) / 2 : 0;
+        return acc + baseQ + auxT + s.totalExtras + (s.adjustment || 0);
+      }, 0);
+      const totalExtras = branchSummaries.reduce((acc, s) => acc + s.totalExtras, 0);
+      const totalHours = branchSummaries.reduce((acc, s) => {
+        return acc + Object.values(s.totals).reduce((a, b) => a + b, 0);
+      }, 0);
+
+      const totalDeductions = branchSummaries.reduce((acc, s) => {
+        const baseQ = s.baseMonthlySalary / 2;
+        return acc + (baseQ + s.totalExtras) * 0.08;
+      }, 0);
+      const totalNeto = totalDevengado - totalDeductions;
+
+      return {
+        branch,
+        employeeCount: branchSummaries.length,
+        totalHours: totalHours.toFixed(1),
+        totalExtras,
+        totalDevengado,
+        totalDeductions,
+        totalNeto
+      };
+    });
+  }, [calculation, branches, employees, settings]);
+
   const periodAdjustments = selectedPeriod
     ? adjustmentsByPeriod[selectedPeriod.id] ?? {}
     : ({} as Record<string, number>);
 
-  const periodShifts = selectedPeriod ? shifts.filter((shift) => shift.payPeriodId === selectedPeriod.id) : [];
   const periodIntegrityIssues = selectedPeriod
     ? validatePayrollPeriodIntegrity(selectedPeriod, periods, shifts)
     : [];
@@ -847,9 +974,11 @@ function AppContent({ initial, persist, backupCallbacks }: {
   };
 
   const addEmployee = () => {
-    if (!newEmployee.fullName.trim()) {
+    if (!newEmployee.fullName.trim() || !newEmployee.branchId || Number(newEmployee.baseMonthlySalary) <= 0) {
+      setEmployeeFormError('Por favor completa el nombre completo, la sede y un salario mensual mayor a 0.');
       return;
     }
+    setEmployeeFormError(null);
     const cleanPin = newEmployee.pin?.trim();
     const cleanDoc = newEmployee.documentId.trim();
     const fallbackPin = cleanDoc.length >= 4 ? cleanDoc.slice(-4) : '1234';
@@ -1242,12 +1371,24 @@ function AppContent({ initial, persist, backupCallbacks }: {
               <Building2 size={20} color="#D97706" />
               <span className="brand-name">Sándwich Qbano</span>
             </div>
-            <h1 className="admin-app-title">Sandwich Qbano - Nómina Quincenal (MVP Frontend)</h1>
+            <h1 className="admin-app-title">Sándwich Qbano — Gestión de Nómina Quincenal</h1>
             <small className="muted">
-              Empresa: {seededCompany.name} | Timezone: America/Bogota | Modelo local sin backend
+              Empresa: {seededCompany.name} | Sede central: Cali, Colombia | Timezone: America/Bogota
             </small>
           </div>
-          <div className="admin-header-actions">
+          <div className="admin-header-actions" style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+            <button
+              type="button"
+              className="subtle btn-lock-admin"
+              onClick={() => {
+                sessionStorage.removeItem('qbano_admin_unlocked');
+                setViewMode('login');
+              }}
+              title="Bloquear sesión de administrador"
+            >
+              <Lock size={16} />
+              <span>Bloquear Admin</span>
+            </button>
             <button
               type="button"
               className="primary btn-portal-switch"
@@ -1278,9 +1419,23 @@ function AppContent({ initial, persist, backupCallbacks }: {
       </section>
 
       {activeTab === 'dashboard' && (
-        <section className="panel grid">
-          <h2>1. Dashboard</h2>
-          <div className="grid grid-2">
+        <section className="panel grid dashboard-panel">
+          <div className="dashboard-header-row">
+            <div>
+              <h2>1. Dashboard</h2>
+              <p className="dashboard-subtitle">
+                Centro de mando y resumen quincenal. Sigue la ruta interactiva de 4 pasos o revisa el estado de tus sedes en tiempo real.
+              </p>
+            </div>
+            {selectedPeriod && (
+              <div className="dashboard-period-badge">
+                <Calendar size={18} />
+                <span>{selectedPeriod.label}</span>
+              </div>
+            )}
+          </div>
+
+          <div className="grid grid-2 dashboard-filters-row">
             <label>
               Periodo de pago
               <select
@@ -1308,13 +1463,171 @@ function AppContent({ initial, persist, backupCallbacks }: {
             </label>
           </div>
 
-          <PeriodCalendar
-            periods={periods}
-            initialMonth={isCivilDate(selectedPeriod?.startDate) ? selectedPeriod.startDate.slice(0, 7) : getCurrentCalendarMonth()}
-            creationError={periodCreationError}
-            onCreatePeriod={createPeriodRange}
-            onClearError={() => setPeriodCreationError('')}
-          />
+          {/* Ruta interactiva en 4 pasos */}
+          <div className="payroll-flow-card">
+            <div className="flow-card-header">
+              <Sparkles size={20} color="#D97706" />
+              <h3>Ruta de Nómina Quincenal (Flujo de 4 Pasos)</h3>
+            </div>
+            <div className="flow-steps-grid">
+              <div className="flow-step-item">
+                <div className="flow-step-num">1</div>
+                <div className="flow-step-body">
+                  <strong>Período y Quincena</strong>
+                  <p>Selecciona la quincena o crea nuevos períodos abajo.</p>
+                  <button
+                    type="button"
+                    className="subtle small"
+                    onClick={() => setShowPeriodManager((prev) => !prev)}
+                  >
+                    {showPeriodManager ? 'Ocultar calendario' : 'Gestionar períodos'}
+                  </button>
+                </div>
+              </div>
+
+              <div className="flow-step-item">
+                <div className="flow-step-num">2</div>
+                <div className="flow-step-body">
+                  <strong>Colaboradores</strong>
+                  <p>Verifica el personal de cada sede y sus salarios base.</p>
+                  <button
+                    type="button"
+                    className="subtle small"
+                    onClick={() => setActiveTab('empleados')}
+                  >
+                    Ver colaboradores ({filteredEmployees.length})
+                  </button>
+                </div>
+              </div>
+
+              <div className="flow-step-item">
+                <div className="flow-step-num">3</div>
+                <div className="flow-step-body">
+                  <strong>Malla de Horarios</strong>
+                  <p>Carga turnos semanales en 1 clic o pinta con el pincel.</p>
+                  <button
+                    type="button"
+                    className="primary small"
+                    onClick={() => setActiveTab('horarios')}
+                  >
+                    Programar horarios →
+                  </button>
+                </div>
+              </div>
+
+              <div className="flow-step-item">
+                <div className="flow-step-num">4</div>
+                <div className="flow-step-body">
+                  <strong>Cálculo y Liquidación</strong>
+                  <p>Genera recargos legales, seguridad social y exporta a Excel.</p>
+                  <button
+                    type="button"
+                    className="subtle small"
+                    onClick={() => setActiveTab('calculo')}
+                  >
+                    Liquidar nómina
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* 4 KPIs Ejecutivos */}
+          <div className="dashboard-kpi-grid">
+            <div className="kpi-card">
+              <div className="kpi-icon"><Users size={22} color="#2563EB" /></div>
+              <div className="kpi-content">
+                <span className="kpi-label">Colaboradores Activos</span>
+                <span className="kpi-value">{filteredEmployees.length}</span>
+                <span className="kpi-sub">{employeesWithPeriodShifts} con turnos asignados</span>
+              </div>
+            </div>
+
+            <div className="kpi-card">
+              <div className="kpi-icon"><Clock size={22} color="#059669" /></div>
+              <div className="kpi-content">
+                <span className="kpi-label">Horas en Quincena</span>
+                <span className="kpi-value">{(periodScheduledMinutes / 60).toFixed(1)} h</span>
+                <span className="kpi-sub">Programadas en quincena activa</span>
+              </div>
+            </div>
+
+            <div className="kpi-card">
+              <div className="kpi-icon"><CheckCircle2 size={22} color="#D97706" /></div>
+              <div className="kpi-content">
+                <span className="kpi-label">Turnos Registrados</span>
+                <span className="kpi-value">{periodShifts.length}</span>
+                <span className="kpi-sub">En {branches.length} sedes operativas</span>
+              </div>
+            </div>
+
+            <div className="kpi-card">
+              <div className="kpi-icon"><DollarSign size={22} color="#7C3AED" /></div>
+              <div className="kpi-content">
+                <span className="kpi-label">Estado de Nómina</span>
+                <span className="kpi-value" style={{ fontSize: '1.15rem' }}>
+                  {calculationResult ? 'Liquidada' : periodShifts.length > 0 ? 'Lista p/ cálculo' : 'Sin turnos'}
+                </span>
+                <span className="kpi-sub">
+                  {calculationResult ? 'Resumen y Excel listos' : 'Pendiente liquidar en pestaña Cálculo'}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Comparativa por Sedes */}
+          <div className="dashboard-branches-section">
+            <h3>Estado Operativo por Sede</h3>
+            <div className="branch-cards-grid">
+              {branchMetrics.map(({ branch, employeeCount, shiftCount, hours }) => (
+                <div key={branch.id} className="branch-status-card">
+                  <div className="branch-card-header">
+                    <span className={`branch-badge branch-badge-${branch.id.replace('branch-', '')}`}>
+                      {branch.name}
+                    </span>
+                    <span className="badge">{employeeCount} colaboradores</span>
+                  </div>
+                  <div className="branch-card-metrics">
+                    <div>
+                      <small className="muted">Turnos en quincena</small>
+                      <strong>{shiftCount} turnos</strong>
+                    </div>
+                    <div>
+                      <small className="muted">Horas totales</small>
+                      <strong>{hours} h</strong>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="subtle small btn-branch-jump"
+                    onClick={() => {
+                      setBranchFilter(branch.id);
+                      setActiveTab('horarios');
+                    }}
+                  >
+                    Ir a Horarios de {branch.name} →
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Calendario de Períodos Quincenales */}
+          <div className="dashboard-period-section">
+            <h3>Calendario y Generador de Quincenas Legales</h3>
+            <p className="muted small">
+              Audita y genera quincenas estándar (1-15 y 16-fin de mes) conforme a la legislación laboral colombiana.
+            </p>
+            <div className="period-manager-container">
+              <PeriodCalendar
+                periods={periods}
+                initialMonth={isCivilDate(selectedPeriod?.startDate) ? selectedPeriod.startDate.slice(0, 7) : getCurrentCalendarMonth()}
+                creationError={periodCreationError}
+                onCreatePeriod={createPeriodRange}
+                onClearError={() => setPeriodCreationError('')}
+              />
+            </div>
+          </div>
 
           <small className="muted">
             Empleados activos visibles: {filteredEmployees.length} | Días del periodo: {periodDates.length}
@@ -1325,6 +1638,12 @@ function AppContent({ initial, persist, backupCallbacks }: {
       {activeTab === 'empleados' && (
         <section className="panel grid">
           <h2>2. Empleados</h2>
+          {employeeFormError && (
+            <div className="message-alert message-alert-danger" role="alert" style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', padding: '0.75rem 1rem', background: '#FEE2E2', color: '#991B1B', borderRadius: '8px', border: '1px solid #FCA5A5' }}>
+              <AlertTriangle size={18} />
+              <span>{employeeFormError}</span>
+            </div>
+          )}
           <div className="grid grid-2">
             <label>
               Nombre completo
@@ -1422,21 +1741,30 @@ function AppContent({ initial, persist, backupCallbacks }: {
             <button className="primary" onClick={addEmployee}>
               Crear empleado
             </button>
+          </div>
+
+          <div className="table-filter-pills" style={{ display: 'flex', gap: '0.5rem', margin: '1rem 0 0.5rem 0', flexWrap: 'wrap', alignItems: 'center' }}>
+            <span className="muted small" style={{ marginRight: '0.25rem' }}>Filtrar colaboradores:</span>
             <button
               type="button"
-              className="subtle"
-              onClick={() => {
-                if (window.confirm('¿Restablecer los datos demo a los 3 empleados iniciales por sede (9 en total), quincenas y sus turnos?')) {
-                  setEmployees(seededEmployees);
-                  setPeriods(seededPayPeriods);
-                  setShifts(seededShifts);
-                  setCalculation(null);
-                }
-              }}
-              title="Restablece la lista inicial con 3 empleados por sede y quincenas"
+              className={`chip ${branchFilter === 'all' ? 'chip-active-neutral' : ''}`}
+              onClick={() => setBranchFilter('all')}
             >
-              Restablecer demo (3 empleados por sede + quincenas)
+              Todas ({employees.length})
             </button>
+            {branches.map((b) => {
+              const count = employees.filter((e) => e.branchId === b.id).length;
+              return (
+                <button
+                  key={b.id}
+                  type="button"
+                  className={`chip ${branchFilter === b.id ? 'chip-active' : ''}`}
+                  onClick={() => setBranchFilter(b.id)}
+                >
+                  {b.name} ({count})
+                </button>
+              );
+            })}
           </div>
 
           <div className="table-wrap">
@@ -1454,7 +1782,9 @@ function AppContent({ initial, persist, backupCallbacks }: {
                 </tr>
               </thead>
               <tbody>
-                {employees.map((employee) => (
+                {employees
+                  .filter((e) => branchFilter === 'all' || e.branchId === branchFilter)
+                  .map((employee) => (
                   <tr key={employee.id}>
                     <td>{employee.fullName}</td>
                     <td>{employee.documentId ?? '-'}</td>
@@ -1467,7 +1797,7 @@ function AppContent({ initial, persist, backupCallbacks }: {
                             setEmployees((prev) =>
                               prev.map((item) =>
                                 item.id === employee.id
-                                  ? { ...item, role: (event.target.value as EmployeeRole) || undefined }
+                                   ? { ...item, role: (event.target.value as EmployeeRole) || undefined }
                                   : item
                               )
                             )
@@ -1501,19 +1831,30 @@ function AppContent({ initial, persist, backupCallbacks }: {
                     </td>
                     <td>{pesos(employee.baseMonthlySalary)}</td>
                     <td>
-                      <input
-                        style={{ width: '80px', padding: '4px 6px', fontSize: '0.82rem' }}
-                        type="text"
-                        maxLength={6}
-                        value={employee.pin ?? (employee.documentId && employee.documentId.length >= 4 ? employee.documentId.slice(-4) : '1234')}
-                        onChange={(event) => {
-                          const val = event.target.value;
-                          setEmployees((prev) =>
-                            prev.map((item) => (item.id === employee.id ? { ...item, pin: val } : item))
-                          );
-                        }}
-                        aria-label={`PIN de ${employee.fullName}`}
-                      />
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                        <input
+                          style={{ width: '65px', padding: '4px 6px', fontSize: '0.82rem' }}
+                          type={showPins[employee.id] ? 'text' : 'password'}
+                          maxLength={6}
+                          value={employee.pin ?? (employee.documentId && employee.documentId.length >= 4 ? employee.documentId.slice(-4) : '1234')}
+                          onChange={(event) => {
+                            const val = event.target.value;
+                            setEmployees((prev) =>
+                              prev.map((item) => (item.id === employee.id ? { ...item, pin: val } : item))
+                            );
+                          }}
+                          aria-label={`PIN de ${employee.fullName}`}
+                        />
+                        <button
+                          type="button"
+                          className="subtle"
+                          style={{ padding: '2px 5px', minWidth: 'auto', display: 'flex', alignItems: 'center' }}
+                          title={showPins[employee.id] ? 'Ocultar PIN' : 'Ver PIN'}
+                          onClick={() => setShowPins((prev) => ({ ...prev, [employee.id]: !prev[employee.id] }))}
+                        >
+                          {showPins[employee.id] ? <EyeOff size={14} /> : <Eye size={14} />}
+                        </button>
+                      </div>
                     </td>
                     <td>
                       <button
@@ -1533,6 +1874,32 @@ function AppContent({ initial, persist, backupCallbacks }: {
                 ))}
               </tbody>
             </table>
+          </div>
+
+          <div className="demo-reset-box" style={{ marginTop: '2rem', padding: '1rem', border: '1px dashed #cbd5e1', borderRadius: '8px', background: '#f8fafc' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
+              <div>
+                <strong>Zona de Pruebas y Demostración</strong>
+                <p className="muted small" style={{ margin: 0 }}>
+                  Restablece los datos a los 3 colaboradores por sede (9 en total), quincenas y turnos iniciales.
+                </p>
+              </div>
+              <button
+                type="button"
+                className="subtle"
+                onClick={() => {
+                  if (window.confirm('¿Restablecer los datos demo a los 3 empleados iniciales por sede (9 en total), quincenas y sus turnos?')) {
+                    setEmployees(seededEmployees);
+                    setPeriods(seededPayPeriods);
+                    setShifts(seededShifts);
+                    setCalculation(null);
+                  }
+                }}
+                title="Restablece la lista inicial con 3 empleados por sede y quincenas"
+              >
+                Restablecer demo (3 empleados por sede + quincenas)
+              </button>
+            </div>
           </div>
         </section>
       )}
@@ -1962,6 +2329,20 @@ function AppContent({ initial, persist, backupCallbacks }: {
         <section className="panel grid">
           <h2>4. Cálculo</h2>
           <p className="payroll-legal-rate-note">La tarifa legal de referencia se muestra por fecha en el detalle. Los importes todavía usan los multiplicadores configurados del prototipo; no aplican automáticamente la tasa legal variable y no constituyen una liquidación validada.</p>
+          {periodShifts.length === 0 && (
+            <div className="message-alert message-alert-warning" role="status" style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', padding: '0.75rem 1rem', background: '#FEF3C7', color: '#92400E', borderRadius: '8px', border: '1px solid #FCD34D', margin: '0.75rem 0' }}>
+              <AlertTriangle size={20} />
+              <div style={{ flex: 1 }}>
+                <strong>No hay turnos registrados en este período ({selectedPeriod?.label})</strong>
+                <p style={{ margin: '4px 0 0 0', fontSize: '0.85rem' }}>
+                  Para liquidar la nómina, primero debes programar turnos en la sección de <strong>Horarios</strong>.
+                </p>
+              </div>
+              <button type="button" className="primary small" onClick={() => setActiveTab('horarios')}>
+                Ir a Horarios →
+              </button>
+            </div>
+          )}
           <div className="calculation-scope-grid">
             <section className="calculation-scope-card" aria-labelledby="calculation-period-title">
               <p className="scope-eyebrow">Cálculo de nómina</p>
@@ -2073,6 +2454,45 @@ function AppContent({ initial, persist, backupCallbacks }: {
 
           {calculationResult && (
             <>
+              {/* Consolidado por sede */}
+              <div className="panel grid payroll-branch-summary" style={{ background: '#F8FAFC', border: '1px solid #E2E8F0', padding: '1rem', borderRadius: '8px' }}>
+                <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+                  <h3 style={{ margin: 0 }}>Consolidado de Nómina Quincenal por Sede</h3>
+                  <span className="badge" style={{ background: '#FEF3C7', color: '#92400E', fontWeight: 600 }}>
+                    Total Devengado Quincena: {pesos(calculationSummaryByBranch.reduce((acc, b) => acc + b.totalDevengado, 0))}
+                  </span>
+                </div>
+                <div className="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Sede</th>
+                        <th>Colaboradores</th>
+                        <th>Horas Totales</th>
+                        <th>Recargos y Extras</th>
+                        <th>Total Devengado</th>
+                        <th>Deduc. Seg. Social (8%)</th>
+                        <th>Neto a Pagar</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {calculationSummaryByBranch.map((b) => (
+                        <tr key={b.branch.id}>
+                          <td><strong>{b.branch.name}</strong></td>
+                          <td>{b.employeeCount}</td>
+                          <td>{b.totalHours} h</td>
+                          <td>{pesos(b.totalExtras)}</td>
+                          <td><strong>{pesos(b.totalDevengado)}</strong></td>
+                          <td style={{ color: '#DC2626' }}>- {pesos(b.totalDeductions)}</td>
+                          <td style={{ color: '#059669' }}><strong>{pesos(b.totalNeto)}</strong></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <h3>Detalle diario por turno (Hoja 1)</h3>
               <div className="table-wrap">
                 <table>
                   <thead>
@@ -2197,8 +2617,89 @@ function AppContent({ initial, persist, backupCallbacks }: {
                       </tbody>
                     </table>
                   </div>
+
+                  {(() => {
+                    const baseMonthly = summary.baseMonthlySalary;
+                    const baseQuincenal = baseMonthly / 2;
+                    const smlmvVal = settings.smlmv ?? 1423500;
+                    const auxTransporte = baseMonthly <= 2 * smlmvVal ? (settings.transportAllowance ?? 162000) / 2 : 0;
+                    const adj = periodAdjustments[summary.employeeId] ?? summary.adjustment;
+                    const devengado = baseQuincenal + auxTransporte + summary.totalExtras + adj;
+                    const ibc = baseQuincenal + summary.totalExtras;
+                    const salud4 = ibc * 0.04;
+                    const pension4 = ibc * 0.04;
+                    const deducciones = salud4 + pension4;
+                    const neto = devengado - deducciones;
+
+                    return (
+                      <div className="payroll-legal-slip" style={{ marginTop: '1rem', padding: '1rem', background: '#F8FAFC', borderRadius: '8px', border: '1px solid #E2E8F0' }}>
+                        <h4 style={{ margin: '0 0 0.5rem 0', color: '#1E293B' }}>Desprendible de Nómina Legal (Quincena) — {summary.employeeName}</h4>
+                        <div className="grid grid-2" style={{ gap: '0.75rem', fontSize: '0.88rem' }}>
+                          <div>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '3px 0' }}>
+                              <span>Sueldo Básico Quincenal (50% de {pesos(baseMonthly)}):</span>
+                              <strong>{pesos(baseQuincenal)}</strong>
+                            </div>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '3px 0' }}>
+                              <span>Auxilio de Transporte Quincenal:</span>
+                              <strong>{auxTransporte > 0 ? pesos(auxTransporte) : '$0 (supera 2 SMLMV)'}</strong>
+                            </div>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '3px 0' }}>
+                              <span>Recargos y Horas Extras:</span>
+                              <strong>{pesos(summary.totalExtras)}</strong>
+                            </div>
+                            {adj !== 0 && (
+                              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '3px 0' }}>
+                                <span>Ajuste al Cien:</span>
+                                <strong>{pesos(adj)}</strong>
+                              </div>
+                            )}
+                            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 0', borderTop: '1px solid #CBD5E1', marginTop: '4px' }}>
+                              <strong>Total Devengado Quincenal:</strong>
+                              <strong style={{ color: '#1E293B' }}>{pesos(devengado)}</strong>
+                            </div>
+                          </div>
+
+                          <div>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '3px 0', color: '#DC2626' }}>
+                              <span>Deducción Salud (4% de IBC {pesos(ibc)}):</span>
+                              <span>- {pesos(salud4)}</span>
+                            </div>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '3px 0', color: '#DC2626' }}>
+                              <span>Deducción Pensión (4% de IBC {pesos(ibc)}):</span>
+                              <span>- {pesos(pension4)}</span>
+                            </div>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '3px 0', color: '#DC2626' }}>
+                              <span>Total Deducciones de Ley (8%):</span>
+                              <strong>- {pesos(deducciones)}</strong>
+                            </div>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 8px', background: '#ECFDF5', borderRadius: '6px', border: '1px solid #A7F3D0', marginTop: '6px' }}>
+                              <strong style={{ color: '#065F46' }}>Neto a Pagar en Quincena:</strong>
+                              <strong style={{ color: '#065F46', fontSize: '1.05rem' }}>{pesos(neto)}</strong>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })()}
                 </div>
               ))}
+
+              {/* Glosario de Nómina Colombiana */}
+              <div className="panel grid payroll-glossary" style={{ marginTop: '1.5rem', background: '#F8FAFC', border: '1px solid #E2E8F0', padding: '1rem', borderRadius: '8px' }}>
+                <h4 style={{ margin: '0 0 0.5rem 0' }}>Glosario de Conceptos de Nómina Colombiana</h4>
+                <div className="grid grid-2" style={{ fontSize: '0.83rem', gap: '0.5rem' }}>
+                  <div><strong>ORD:</strong> Horas ordinarias diurnas dentro de la jornada legal (sin recargo adicional).</div>
+                  <div><strong>RN (+35%):</strong> Recargo nocturno ordinario laborado entre 7:00 p.m. y 6:00 a.m.</div>
+                  <div><strong>HED (+25%):</strong> Hora extra diurna laborada después de cumplir la jornada ordinaria.</div>
+                  <div><strong>HEN (+75%):</strong> Hora extra nocturna laborada después de jornada en franja nocturna.</div>
+                  <div><strong>DOMIN. DIURNO (+80%):</strong> Trabajo dominical o festivo diurno (Ley 2101 / reforma laboral).</div>
+                  <div><strong>DOMIN. NOCTURNO (+180%):</strong> Trabajo dominical en franja nocturna.</div>
+                  <div><strong>RN DOMIN (+115%):</strong> Recargo nocturno en domingo o día festivo.</div>
+                  <div><strong>HED DOMIN (+205%):</strong> Hora extra diurna en domingo o día festivo.</div>
+                  <div><strong>HEN DOMIN (+255%):</strong> Hora extra nocturna en domingo o día festivo.</div>
+                </div>
+              </div>
             </>
           )}
         </section>
@@ -2207,6 +2708,11 @@ function AppContent({ initial, persist, backupCallbacks }: {
       {activeTab === 'configuracion' && (
         <section className="panel grid">
           <h2>5. Configuración</h2>
+          <div className="badge-saved" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '6px 14px', background: '#ECFDF5', color: '#065F46', borderRadius: '20px', fontSize: '0.82rem', fontWeight: 500, border: '1px solid #A7F3D0', margin: '0.25rem 0 1rem 0' }}>
+            <CheckCircle2 size={16} color="#059669" />
+            <span>Los cambios en la configuración se guardan automáticamente en tu navegador</span>
+          </div>
+
           <LocalBackup {...backupCallbacks} />
           <div className="grid grid-2">
             <label>
@@ -2258,6 +2764,30 @@ function AppContent({ initial, persist, backupCallbacks }: {
               />
             </label>
             <label>
+              SMLMV (Salario Mínimo Legal Mensual Vigente)
+              <input
+                type="number"
+                min={0}
+                value={settings.smlmv ?? 1423500}
+                onChange={(event) =>
+                  setSettings((prev) => ({ ...prev, smlmv: Number(event.target.value) }))
+                }
+              />
+              <small className="muted">Tope legal para auxilio de transporte (hasta 2 SMLMV).</small>
+            </label>
+            <label>
+              Auxilio de Transporte Mensual
+              <input
+                type="number"
+                min={0}
+                value={settings.transportAllowance ?? 162000}
+                onChange={(event) =>
+                  setSettings((prev) => ({ ...prev, transportAllowance: Number(event.target.value) }))
+                }
+              />
+              <small className="muted">Se liquida el 50% en cada quincena a quienes devengan hasta 2 SMLMV.</small>
+            </label>
+            <label>
               PIN maestro de Administrador
               <input
                 type="password"
@@ -2271,11 +2801,11 @@ function AppContent({ initial, persist, backupCallbacks }: {
             </label>
           </div>
 
-          <h4>Multiplicadores</h4>
+          <h4>Multiplicadores de Recargos y Horas Extras (Legislación Colombiana)</h4>
           <div className="grid grid-2">
             {Object.entries(settings.multipliers).map(([key, value]) => (
               <label key={key}>
-                {key}
+                <span>{key} — <small className="muted">{MULTIPLIER_DESCRIPTIONS[key] ?? ''}</small></span>
                 <input
                   type="number"
                   step="0.01"
@@ -2292,6 +2822,23 @@ function AppContent({ initial, persist, backupCallbacks }: {
                 />
               </label>
             ))}
+          </div>
+
+          <div style={{ marginTop: '2rem', padding: '1rem', borderTop: '1px solid #E2E8F0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
+            <div>
+              <strong>Seguridad y Acceso de Administrador</strong>
+              <p className="muted small" style={{ margin: 0 }}>Bloquea la sesión de administrador para volver al modo consulta o portal de colaboradores.</p>
+            </div>
+            <button
+              type="button"
+              className="subtle btn-lock-admin"
+              onClick={() => {
+                sessionStorage.removeItem('qbano_admin_unlocked');
+                setViewMode('login');
+              }}
+            >
+              <Lock size={16} /> Bloquear sesión de Administrador
+            </button>
           </div>
         </section>
       )}

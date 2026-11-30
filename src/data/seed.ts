@@ -231,6 +231,8 @@ export const defaultSettings: PayrollSettings = {
   dailyOrdinaryHours: 7,
   weeklyOrdinaryHours: 46,
   monthlyHoursBase: 220,
+  smlmv: 1423500,
+  transportAllowance: 162000,
   multipliers: {
     RN: 0.35,
     HED: 0.25,

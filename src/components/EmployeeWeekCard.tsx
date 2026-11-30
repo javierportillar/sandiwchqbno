@@ -107,6 +107,7 @@ export function EmployeeWeekCard({
   const coverageLabel = calculation.coverageStatus === 'confirmed' ? 'Cobertura confirmada' : 'Cobertura incompleta';
   const [loadKind, setLoadKind] = useState<ScheduledShiftKind | ''>(employee.habitualShiftKind ?? '');
   const [loadBranchId, setLoadBranchId] = useState(employee.branchId);
+  const [restDayWeekday, setRestDayWeekday] = useState<number | ''>('');
   const [loadPreview, setLoadPreview] = useState<WeeklyLoadPlan | null>(null);
 
   useEffect(() => {
@@ -122,7 +123,8 @@ export function EmployeeWeekCard({
       branches,
       kind: loadKind,
       branchId: loadBranchId,
-      pendingBranches
+      pendingBranches,
+      restDayWeekday: restDayWeekday === '' ? undefined : restDayWeekday
     }));
   };
 
@@ -220,6 +222,26 @@ export function EmployeeWeekCard({
               setLoadPreview(null);
             }}>
               {branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
+            </select>
+          </label>
+          <label>
+            Día libre / descanso
+            <select
+              value={restDayWeekday}
+              onChange={(event) => {
+                const val = event.target.value;
+                setRestDayWeekday(val === '' ? '' : Number(val));
+                setLoadPreview(null);
+              }}
+            >
+              <option value={0}>Domingo (Recomendado)</option>
+              <option value={1}>Lunes</option>
+              <option value={2}>Martes</option>
+              <option value={3}>Miércoles</option>
+              <option value={4}>Jueves</option>
+              <option value={5}>Viernes</option>
+              <option value={6}>Sábado</option>
+              <option value="">Sin día libre fijo</option>
             </select>
           </label>
           <button type="button" className="primary" onClick={reviewWeeklyLoad} disabled={!loadKind}>

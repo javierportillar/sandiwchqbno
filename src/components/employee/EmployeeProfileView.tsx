@@ -101,7 +101,7 @@ export const EmployeeProfileView: React.FC<EmployeeProfileViewProps> = ({
           <h3>Seguridad y PIN de Acceso</h3>
         </div>
         <p className="muted">
-          Puedes actualizar tu PIN de 4 dígitos para acceder a tus turnos y horarios.
+          Puedes actualizar tu PIN personal (4 a 6 dígitos) para acceder a tus turnos y horarios.
         </p>
 
         {message && (

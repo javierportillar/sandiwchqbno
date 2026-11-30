@@ -122,7 +122,7 @@ export const EmployeeLogin: React.FC<EmployeeLoginProps> = ({
             </label>
 
             <label>
-              <span className="label-text">PIN de Acceso (4 dígitos)</span>
+              <span className="label-text">PIN de Acceso (4 a 6 dígitos)</span>
               <input
                 type="password"
                 inputMode="numeric"

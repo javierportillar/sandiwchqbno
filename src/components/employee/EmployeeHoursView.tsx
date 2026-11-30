@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import type { Employee, Shift, PayrollSettings, PayPeriod, Branch } from '../../types/payroll';
 import { aggregateDailyAndPeriod } from '../../lib/calculation';
+import { getColombianWorkdayInfo } from '../../lib/colombianCalendar';
 import { Clock, Calendar, AlertCircle, Sun, Moon, Sparkles } from 'lucide-react';
 
 interface EmployeeHoursViewProps {
@@ -170,6 +171,24 @@ export const EmployeeHoursView: React.FC<EmployeeHoursViewProps> = ({
               <div className="hour-value">{totals.RN_DOM.toFixed(2)} h</div>
               <small className="muted">Recargo nocturno en domingos y festivos</small>
             </div>
+
+            <div className="hour-card panel">
+              <div className="hour-card-header">
+                <Sparkles size={18} color="#B45309" />
+                <span className="hour-type">Extra Diurna Festivo (HED_DOM)</span>
+              </div>
+              <div className="hour-value">{totals.HED_DOM.toFixed(2)} h</div>
+              <small className="muted">Horas extras diurnas en domingos o festivos</small>
+            </div>
+
+            <div className="hour-card panel">
+              <div className="hour-card-header">
+                <Sparkles size={18} color="#B45309" />
+                <span className="hour-type">Extra Nocturna Festivo (HEN_DOM)</span>
+              </div>
+              <div className="hour-value">{totals.HEN_DOM.toFixed(2)} h</div>
+              <small className="muted">Horas extras nocturnas en domingos o festivos</small>
+            </div>
           </div>
 
           {/* Daily Breakdown Table (Hours only - Desktop & Tablet) */}
@@ -188,6 +207,8 @@ export const EmployeeHoursView: React.FC<EmployeeHoursViewProps> = ({
                     <th>HEN (h)</th>
                     <th>DOM (h)</th>
                     <th>RN_DOM (h)</th>
+                    <th>HED_DOM (h)</th>
+                    <th>HEN_DOM (h)</th>
                     <th>Total Día</th>
                   </tr>
                 </thead>
@@ -197,6 +218,8 @@ export const EmployeeHoursView: React.FC<EmployeeHoursViewProps> = ({
                       const shiftBranch =
                         branches.find((b) => b.id === (shift.overrideBranchId || employee.branchId)) ||
                         habitualBranch;
+                      const workday = getColombianWorkdayInfo(date);
+                      const isHoliday = workday.holidays.length > 0;
 
                       const dayTotal =
                         breakdown.ordHours +
@@ -212,6 +235,11 @@ export const EmployeeHoursView: React.FC<EmployeeHoursViewProps> = ({
                         <tr key={shift.id}>
                           <td>
                             <strong>{date}</strong>
+                            {isHoliday && (
+                              <span className="badge-holiday" style={{ marginLeft: '6px', fontSize: '0.72rem', padding: '1px 6px' }}>
+                                Festivo
+                              </span>
+                            )}
                           </td>
                           <td>
                             {shift.restDay
@@ -227,6 +255,8 @@ export const EmployeeHoursView: React.FC<EmployeeHoursViewProps> = ({
                           <td>{breakdown.henHours.toFixed(1)}</td>
                           <td>{breakdown.dom08Hours.toFixed(1)}</td>
                           <td>{breakdown.rnDomHours.toFixed(1)}</td>
+                          <td>{breakdown.hedDomHours.toFixed(1)}</td>
+                          <td>{breakdown.henDomHours.toFixed(1)}</td>
                           <td>
                             <strong>{dayTotal.toFixed(1)}h</strong>
                           </td>

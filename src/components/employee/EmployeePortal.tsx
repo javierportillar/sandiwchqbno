@@ -76,7 +76,7 @@ export const EmployeePortal: React.FC<EmployeePortalProps> = ({
             title="Ir al panel de administración"
           >
             <KeyRound size={16} />
-            <span className="hide-on-mobile">Panel Admin</span>
+            <span className="btn-label-header">Admin</span>
           </button>
           <button
             type="button"
@@ -85,7 +85,7 @@ export const EmployeePortal: React.FC<EmployeePortalProps> = ({
             title="Cerrar sesión"
           >
             <LogOut size={16} />
-            <span className="hide-on-mobile">Salir</span>
+            <span className="btn-label-header">Salir</span>
           </button>
         </div>
       </header>
@@ -134,11 +134,6 @@ export const EmployeePortal: React.FC<EmployeePortalProps> = ({
         {activeTab === 'today' && (
           <div className="grid">
             <EmployeeTodayCard employee={employee} shifts={shifts} branches={branches} />
-            <EmployeeWeekSchedule
-              employee={employee}
-              shifts={shifts}
-              branches={branches}
-            />
           </div>
         )}
 

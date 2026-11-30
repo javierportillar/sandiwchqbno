@@ -99,6 +99,8 @@ export interface PayrollSettings {
   dailyOrdinaryHours: number;
   weeklyOrdinaryHours: number;
   monthlyHoursBase: number;
+  smlmv?: number;
+  transportAllowance?: number;
   multipliers: {
     RN: number;
     HED: number;

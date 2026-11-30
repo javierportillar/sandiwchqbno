@@ -43,6 +43,7 @@ export interface WeeklyLoadPlan {
   branchId: string;
   assignments: WeeklyLoadAssignment[];
   skipped: WeeklyLoadSkip[];
+  restDayDate?: string;
 }
 
 export function buildWeeklyLoadPlan(input: {
@@ -51,16 +52,27 @@ export function buildWeeklyLoadPlan(input: {
   kind: ScheduledShiftKind;
   branchId: string;
   pendingBranches?: Readonly<Record<string, string>>;
+  restDayWeekday?: number;
 }): WeeklyLoadPlan {
-  const { schedule, branches, kind, branchId, pendingBranches = {} } = input;
+  const { schedule, branches, kind, branchId, pendingBranches = {}, restDayWeekday } = input;
   const employee: Employee = schedule.employee;
   const branch = branches.find((candidate) => candidate.id === branchId);
   const assignments: WeeklyLoadAssignment[] = [];
   const skipped: WeeklyLoadSkip[] = [];
+  let restDayDate: string | undefined;
 
   for (const day of schedule.days) {
     const pushSkip = (reason: WeeklyLoadSkipReason) => skipped.push({ date: day.date, reason });
     const period = day.periodResolution.status === 'available' ? day.periodResolution.period : undefined;
+
+    if (restDayWeekday !== undefined) {
+      const weekday = new Date(`${day.date}T12:00:00Z`).getUTCDay();
+      if (weekday === restDayWeekday) {
+        restDayDate = day.date;
+        pushSkip('day-off-preserved');
+        continue;
+      }
+    }
 
     if (day.periodResolution.status === 'missing') {
       pushSkip('period-missing');
@@ -128,7 +140,8 @@ export function buildWeeklyLoadPlan(input: {
     kind,
     branchId,
     assignments,
-    skipped
+    skipped,
+    ...(restDayDate ? { restDayDate } : {})
   };
 }
 
