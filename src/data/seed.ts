@@ -357,12 +357,52 @@ export const seededEmployees: Employee[] = [
 ];
 
 export const seededPayPeriods: PayPeriod[] = [
+  // Enero 2026 (base para pruebas históricas)
   {
     id: 'period-2026-01-1',
     companyId: seededCompany.id,
     startDate: '2026-01-01',
     endDate: '2026-01-15',
     label: '2026-01-01 a 2026-01-15'
+  },
+  {
+    id: 'period-2026-01-2',
+    companyId: seededCompany.id,
+    startDate: '2026-01-16',
+    endDate: '2026-01-31',
+    label: '2da Quincena Enero 2026 (2026-01-16 a 2026-01-31)'
+  },
+
+  // Noviembre 2026 (período actual)
+  {
+    id: 'period-2026-11-1',
+    companyId: seededCompany.id,
+    startDate: '2026-11-01',
+    endDate: '2026-11-15',
+    label: '1ra Quincena Noviembre 2026 (2026-11-01 a 2026-11-15)'
+  },
+  {
+    id: 'period-2026-11-2',
+    companyId: seededCompany.id,
+    startDate: '2026-11-16',
+    endDate: '2026-11-30',
+    label: '2da Quincena Noviembre 2026 (2026-11-16 a 2026-11-30)'
+  },
+
+  // Diciembre 2026
+  {
+    id: 'period-2026-12-1',
+    companyId: seededCompany.id,
+    startDate: '2026-12-01',
+    endDate: '2026-12-15',
+    label: '1ra Quincena Diciembre 2026 (2026-12-01 a 2026-12-15)'
+  },
+  {
+    id: 'period-2026-12-2',
+    companyId: seededCompany.id,
+    startDate: '2026-12-16',
+    endDate: '2026-12-31',
+    label: '2da Quincena Diciembre 2026 (2026-12-16 a 2026-12-31)'
   }
 ];
 
@@ -469,5 +509,40 @@ export const seededShifts: Shift[] = [
     endTime: '22:00',
     breakMinutes: 0,
     templateId: 'avenida-domi-normal'
+  },
+  // Turnos semana actual (2026-11-30 a 2026-12-06)
+  {
+    id: 's-11',
+    employeeId: 'emp-1',
+    payPeriodId: 'period-2026-11-2',
+    date: '2026-11-30',
+    startTime: '08:00',
+    endTime: '17:00',
+    breakMinutes: 0,
+    templateId: 'unicentro-ls-normal'
+  },
+  {
+    id: 's-12',
+    employeeId: 'emp-2',
+    payPeriodId: 'period-2026-12-1',
+    date: '2026-12-01',
+    startTime: '11:00',
+    endTime: '14:00',
+    secondStart: '18:00',
+    secondEnd: '21:00',
+    breakMinutes: 0,
+    templateId: 'unico-dj-partido'
+  },
+  {
+    id: 's-13',
+    employeeId: 'emp-3',
+    payPeriodId: 'period-2026-12-1',
+    date: '2026-12-02',
+    startTime: '11:00',
+    endTime: '14:00',
+    secondStart: '18:00',
+    secondEnd: '22:00',
+    breakMinutes: 0,
+    templateId: 'avenida-sala-partido'
   }
 ];

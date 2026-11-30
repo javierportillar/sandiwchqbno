@@ -46,7 +46,9 @@ import {
   buildEmployeeWeekSchedule,
   buildScheduleCellKey as buildShiftKey,
   getInitialScheduleWeekStart,
+  getMissingQuincenasForDates,
   getMondayWeekStart,
+  getScheduleWeekDates,
   isCivilDate
 } from './lib/scheduleWeek';
 import type { EmployeeWeekDay } from './lib/scheduleWeek';
@@ -491,6 +493,18 @@ function AppContent({ initial, persist, backupCallbacks }: {
         setShifts((prev) => [...prev, ...missingShifts]);
       }
     }
+
+    // Si el almacenamiento local tenía sólo el período inicial legacy de Ene 1-15, incorporar los períodos de semilla actualizados
+    const isLegacyInitialPeriods =
+      periods.length === 1 && periods[0].id === 'period-2026-01-1';
+    if (isLegacyInitialPeriods) {
+      setPeriods(seededPayPeriods);
+      const existingShiftIds = new Set(shifts.map((s) => s.id));
+      const missingShifts = seededShifts.filter((s) => !existingShiftIds.has(s.id));
+      if (missingShifts.length > 0) {
+        setShifts((prev) => [...prev, ...missingShifts]);
+      }
+    }
   }, []);
 
   usePersistOnChange(KEY.employees, employees, persist);
@@ -924,6 +938,31 @@ function AppContent({ initial, persist, backupCallbacks }: {
     return saveNewPeriod(period);
   };
 
+  const enableMissingQuincenas = (periodsToCreate?: PayPeriod[]) => {
+    const weekDates = getScheduleWeekDates({
+      startDate: weekStartDate,
+      endDateExclusive: addDaysToDate(weekStartDate, 7)
+    });
+    const targets =
+      periodsToCreate && periodsToCreate.length > 0
+        ? periodsToCreate
+        : getMissingQuincenasForDates(weekDates, periods);
+
+    if (targets.length === 0) return;
+
+    setPeriods((prev) => {
+      const existingIds = new Set(prev.map((p) => p.id));
+      const toAdd = targets.filter((t) => !existingIds.has(t.id));
+      if (toAdd.length === 0) return prev;
+      return [...toAdd, ...prev];
+    });
+
+    setSelectedPeriodId(targets[0].id);
+    setScheduleNotice(
+      `Se habilitaron ${targets.length} quincena(s) para esta semana (${targets.map((t) => t.label).join(', ')}). Ya podés asignar turnos en todos los días.`
+    );
+  };
+
   const applyBrush = (employee: Employee, date: string) => {
     if (!activeBrush || !selectedPeriod) {
       return;
@@ -1067,7 +1106,8 @@ function AppContent({ initial, persist, backupCallbacks }: {
     onAssignDayOff: (employee, day, branchId) => assignWeekDayOff(employee, day, branchId),
     onToggleCustom: (employee, day) => toggleWeekCustom(employee, day),
     onSaveCustom: (employee, day, branchId, patch) => saveWeekCustom(employee, day, branchId, patch),
-    onApplyWeeklyLoad: applyWeeklyLoad
+    onApplyWeeklyLoad: applyWeeklyLoad,
+    onEnableMissingQuincenas: enableMissingQuincenas
   };
 
   if (viewMode === 'login') {
@@ -1386,15 +1426,16 @@ function AppContent({ initial, persist, backupCallbacks }: {
               type="button"
               className="subtle"
               onClick={() => {
-                if (window.confirm('¿Restablecer los datos demo a los 3 empleados iniciales por sede (9 en total) y sus turnos?')) {
+                if (window.confirm('¿Restablecer los datos demo a los 3 empleados iniciales por sede (9 en total), quincenas y sus turnos?')) {
                   setEmployees(seededEmployees);
+                  setPeriods(seededPayPeriods);
                   setShifts(seededShifts);
                   setCalculation(null);
                 }
               }}
-              title="Restablece la lista inicial con 3 empleados por sede"
+              title="Restablece la lista inicial con 3 empleados por sede y quincenas"
             >
-              Restablecer demo (3 empleados por sede)
+              Restablecer demo (3 empleados por sede + quincenas)
             </button>
           </div>
 

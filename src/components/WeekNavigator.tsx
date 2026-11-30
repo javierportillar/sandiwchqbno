@@ -16,6 +16,7 @@ export function WeekNavigator({
 }) {
   const weekEnd = addDaysToDate(weekStart, 6);
   const todayWeekStart = getMondayWeekStart(getLocalTodayISO());
+  const isCurrentWeek = weekStart === todayWeekStart;
   const rangeLabel = `${formatDate(weekStart, { day: '2-digit', month: 'short' })} — ${formatDate(weekEnd, { day: '2-digit', month: 'short', year: 'numeric' })}`;
 
   return (
@@ -31,7 +32,14 @@ export function WeekNavigator({
       </button>
       <div className="week-range" aria-live="polite">
         <strong>{rangeLabel}</strong>
-        <span>{weekStart} — {weekEnd}</span>
+        <span className="week-range-sub">
+          {weekStart} — {weekEnd}
+          {isCurrentWeek && (
+            <span className="chip chip-today">
+              📍 Semana actual
+            </span>
+          )}
+        </span>
       </div>
       <button
         type="button"
@@ -42,13 +50,14 @@ export function WeekNavigator({
         <span>Semana siguiente</span>
         <span aria-hidden="true">→</span>
       </button>
-      {weekStart !== todayWeekStart && (
+      {!isCurrentWeek && (
         <button
           type="button"
           className="week-today-button"
           onClick={() => onChange(todayWeekStart)}
+          title="Ir a la semana actual (hoy)"
         >
-          Semana actual
+          📍 Ir a semana actual
         </button>
       )}
     </nav>

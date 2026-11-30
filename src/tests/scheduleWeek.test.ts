@@ -5,8 +5,10 @@ import {
   addWeeksToDate,
   buildEmployeeWeekSchedule,
   getInitialScheduleWeekStart,
+  getMissingQuincenasForDates,
   getMondayWeekStart,
   getScheduleWeekDates,
+  getStandardQuincenaForDate,
   resolvePayPeriodForDate
 } from '../lib/scheduleWeek';
 
@@ -128,5 +130,49 @@ describe('weekly schedule adapter', () => {
     expect(schedule.calculation.assignedMinutes).toBe(7 * 60);
     expect(schedule.issues.some((item) => item.code === 'break_not_deducted')).toBe(true);
     expect(schedule.days[3].shift).toEqual(split);
+  });
+
+  it('generates standard Colombian quincenas for first and second half of month', () => {
+    const novFirst = getStandardQuincenaForDate('2026-11-05');
+    expect(novFirst).toEqual({
+      id: 'period-2026-11-1',
+      companyId: 'company-qbano',
+      startDate: '2026-11-01',
+      endDate: '2026-11-15',
+      label: '1ra Quincena Noviembre 2026 (2026-11-01 a 2026-11-15)'
+    });
+
+    const novSecond = getStandardQuincenaForDate('2026-11-30');
+    expect(novSecond).toEqual({
+      id: 'period-2026-11-2',
+      companyId: 'company-qbano',
+      startDate: '2026-11-16',
+      endDate: '2026-11-30',
+      label: '2da Quincena Noviembre 2026 (2026-11-16 a 2026-11-30)'
+    });
+
+    const febLeapSecond = getStandardQuincenaForDate('2024-02-20');
+    expect(febLeapSecond.endDate).toBe('2024-02-29');
+
+    const febNonLeapSecond = getStandardQuincenaForDate('2025-02-20');
+    expect(febNonLeapSecond.endDate).toBe('2025-02-28');
+  });
+
+  it('finds all missing quincenas across a week that spans month boundary', () => {
+    const crossDates = ['2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06'];
+    const missing = getMissingQuincenasForDates(crossDates, []);
+    expect(missing).toHaveLength(2);
+    expect(missing[0].id).toBe('period-2026-11-2');
+    expect(missing[0].startDate).toBe('2026-11-16');
+    expect(missing[0].endDate).toBe('2026-11-30');
+    expect(missing[1].id).toBe('period-2026-12-1');
+    expect(missing[1].startDate).toBe('2026-12-01');
+    expect(missing[1].endDate).toBe('2026-12-15');
+
+    // If Nov 2nd half already exists, only Dec 1st half is missing
+    const partialPeriods = [missing[0]];
+    const missingAfter = getMissingQuincenasForDates(crossDates, partialPeriods);
+    expect(missingAfter).toHaveLength(1);
+    expect(missingAfter[0].id).toBe('period-2026-12-1');
   });
 });

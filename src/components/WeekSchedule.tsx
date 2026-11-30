@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { Branch, PayPeriod, Shift } from '../types/payroll';
-import type { EmployeeWeekSchedule } from '../lib/scheduleWeek';
+import { getMissingQuincenasForDates, getScheduleWeekDates, type EmployeeWeekSchedule } from '../lib/scheduleWeek';
 import { exportWeeklySchedule } from '../lib/exportWeeklySchedule';
 import { EmployeeWeekCard, type EmployeeWeekActions } from './EmployeeWeekCard';
 
@@ -44,6 +44,8 @@ export function WeekSchedule({
   const needingReview = schedules.filter((item) => item.issues.some((issue) =>
     issue.code !== 'unassigned_day_state' && issue.code !== 'missing_day_state'
   )).length;
+  const weekDates = getScheduleWeekDates(week);
+  const missingQuincenas = getMissingQuincenasForDates(weekDates, periods);
 
   useEffect(() => {
     setExportStatus(null);
@@ -91,6 +93,37 @@ export function WeekSchedule({
           </button>
         </div>
       </div>
+      {missingQuincenas.length > 0 && (
+        <aside className="week-missing-periods-banner" role="alert">
+          <div className="banner-content">
+            <div className="banner-icon" aria-hidden="true">⚠️</div>
+            <div className="banner-text">
+              <h4>Esta semana requiere períodos de pago para habilitar turnos</h4>
+              <p>
+                En la nómina, cada turno debe pertenecer a una quincena (1–15 o 16–fin de mes) para calcular horas y recargos.
+                Sin período no se pueden guardar turnos en los días de esta semana.
+              </p>
+              <div className="missing-chips">
+                <span>Quincenas necesarias:</span>
+                {missingQuincenas.map((period) => (
+                  <span key={period.id} className="chip chip-period">
+                    {period.label}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+          {actions.onEnableMissingQuincenas && (
+            <button
+              type="button"
+              className="primary btn-enable-quincenas"
+              onClick={() => actions.onEnableMissingQuincenas?.(missingQuincenas)}
+            >
+              ⚡ Habilitar quincenas de esta semana ({missingQuincenas.length})
+            </button>
+          )}
+        </aside>
+      )}
       {exportStatus && (
         <p className={`week-schedule-export-status ${exportStatus.kind}`} role={exportStatus.kind === 'error' ? 'alert' : 'status'}>
           {exportStatus.message}

@@ -69,7 +69,7 @@ describe('Employee Portal UI & Suite', () => {
 
     // Verify employee portal loaded for Laura
     expect(screen.getByText('Laura Martínez')).toBeDefined();
-    expect(screen.getByText(/sede unicentro/i)).toBeDefined();
+    expect(screen.getAllByText(/sede unicentro/i).length).toBeGreaterThan(0);
     expect(screen.getByRole('button', { name: /hoy y próximo turno/i })).toBeDefined();
     expect(screen.getByRole('button', { name: /mi semana/i })).toBeDefined();
     expect(screen.getByRole('button', { name: /mis horas quincenales/i })).toBeDefined();

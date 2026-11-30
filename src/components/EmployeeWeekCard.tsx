@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { Branch, Employee, ScheduledShiftKind, Shift, ShiftTemplate } from '../types/payroll';
+import type { Branch, Employee, PayPeriod, ScheduledShiftKind, Shift, ShiftTemplate } from '../types/payroll';
 import type { EmployeeWeekDay, EmployeeWeekSchedule } from '../lib/scheduleWeek';
 import { addDaysToDate, buildScheduleCellKey } from '../lib/scheduleWeek';
 import { buildWeeklyLoadPlan, isProtectedWeeklyLoadSkip, type WeeklyLoadPlan } from '../lib/weeklyBulkLoad';
@@ -14,6 +14,7 @@ export interface EmployeeWeekActions {
   onToggleCustom: (employee: Employee, day: EmployeeWeekDay, cellKey: string) => void;
   onSaveCustom: (employee: Employee, day: EmployeeWeekDay, branchId: string, patch: Partial<Shift>) => void;
   onApplyWeeklyLoad: (employee: Employee, plan: WeeklyLoadPlan) => void;
+  onEnableMissingQuincenas?: (periods?: PayPeriod[]) => void;
 }
 
 function formatAssignedHours(minutes: number): string {
@@ -172,6 +173,17 @@ export function EmployeeWeekCard({
             </ul>
           )}
           {calculation.coverageStatus === 'incomplete' && <p>Completa las asignaciones o marca explícitamente “Día libre”.</p>}
+          {reviewIssues.some((item) => item.code === 'missing_period_date') && actions.onEnableMissingQuincenas && (
+            <div style={{ marginTop: '0.5rem' }}>
+              <button
+                type="button"
+                className="primary small"
+                onClick={() => actions.onEnableMissingQuincenas?.()}
+              >
+                ⚡ Habilitar quincenas de esta semana
+              </button>
+            </div>
+          )}
         </div>
       )}
 
@@ -259,6 +271,24 @@ export function EmployeeWeekCard({
                 </ul>
               </details>
             )}
+            {loadPreview.skipped.some((item) => item.reason === 'period-missing') && actions.onEnableMissingQuincenas && (
+              <div className="weekly-load-missing-period-alert">
+                <div className="alert-text">
+                  <span>⚠️ Hay fechas omitidas porque falta el período de pago (quincena).</span>
+                  <small className="muted">Habilitá las quincenas con un clic para poder asignar turnos en todos los días.</small>
+                </div>
+                <button
+                  type="button"
+                  className="primary small btn-enable-inline"
+                  onClick={() => {
+                    actions.onEnableMissingQuincenas?.();
+                    setLoadPreview(null);
+                  }}
+                >
+                  ⚡ Habilitar quincenas de esta semana
+                </button>
+              </div>
+            )}
             <div className="row weekly-load-actions">
               <button
                 type="button"
@@ -302,6 +332,7 @@ export function EmployeeWeekCard({
               onAssignDayOff={(branchId) => actions.onAssignDayOff(employee, day, branchId)}
               onToggleCustom={() => actions.onToggleCustom(employee, day, cellKey)}
               onSaveCustom={(patch, branchId) => actions.onSaveCustom(employee, day, branchId, patch)}
+              onEnableMissingQuincenas={actions.onEnableMissingQuincenas ? () => actions.onEnableMissingQuincenas?.() : undefined}
             />
           );
         })}

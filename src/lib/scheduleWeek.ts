@@ -165,6 +165,77 @@ export function resolvePayPeriodForDate(date: string, periods: readonly PayPerio
   return { status: 'available', period: matches[0] };
 }
 
+/**
+ * Retorna la quincena estándar colombiana que corresponde a una fecha dada:
+ * - Días 1 a 15: 1ra Quincena (01 al 15)
+ * - Días 16 a fin de mes: 2da Quincena (16 al último día del mes: 28, 29, 30 ó 31)
+ */
+export function getStandardQuincenaForDate(date: string, companyId = 'company-qbano'): PayPeriod {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+  if (!match) throw new RangeError(`date must be a valid civil date YYYY-MM-DD: ${date}`);
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+
+  const monthNames = [
+    'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+    'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
+  ];
+  const monthName = monthNames[month - 1];
+
+  if (day <= 15) {
+    const startDate = `${year}-${String(month).padStart(2, '0')}-01`;
+    const endDate = `${year}-${String(month).padStart(2, '0')}-15`;
+    return {
+      id: `period-${year}-${String(month).padStart(2, '0')}-1`,
+      companyId,
+      startDate,
+      endDate,
+      label: `1ra Quincena ${monthName} ${year} (${startDate} a ${endDate})`
+    };
+  } else {
+    const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+    const startDate = `${year}-${String(month).padStart(2, '0')}-16`;
+    const endDate = `${year}-${String(month).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
+    return {
+      id: `period-${year}-${String(month).padStart(2, '0')}-2`,
+      companyId,
+      startDate,
+      endDate,
+      label: `2da Quincena ${monthName} ${year} (${startDate} a ${endDate})`
+    };
+  }
+}
+
+/**
+ * Analiza un conjunto de fechas civiles (ej. los 7 días de una semana)
+ * y retorna la lista de quincenas estándar que faltan para cubrir todas las fechas.
+ */
+export function getMissingQuincenasForDates(
+  dates: readonly string[],
+  periods: readonly PayPeriod[],
+  companyId = 'company-qbano'
+): PayPeriod[] {
+  const missingMap = new Map<string, PayPeriod>();
+  for (const date of dates) {
+    const resolution = resolvePayPeriodForDate(date, periods);
+    if (resolution.status === 'missing') {
+      const candidate = getStandardQuincenaForDate(date, companyId);
+      const overlaps = periods.some(
+        (existing) =>
+          isCivilDate(existing.startDate) &&
+          isCivilDate(existing.endDate) &&
+          existing.startDate <= candidate.endDate &&
+          candidate.startDate <= existing.endDate
+      );
+      if (!overlaps && !missingMap.has(candidate.id)) {
+        missingMap.set(candidate.id, candidate);
+      }
+    }
+  }
+  return Array.from(missingMap.values()).sort((a, b) => a.startDate.localeCompare(b.startDate));
+}
+
 export function buildScheduleCellKey(employeeId: string, periodId: string, date: string): string {
   return JSON.stringify([periodId, employeeId, date]);
 }

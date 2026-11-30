@@ -48,7 +48,8 @@ export function WeekDayAssignment({
   onAssignTemplate,
   onAssignDayOff,
   onToggleCustom,
-  onSaveCustom
+  onSaveCustom,
+  onEnableMissingQuincenas
 }: {
   employee: Employee;
   day: EmployeeWeekDay;
@@ -64,6 +65,7 @@ export function WeekDayAssignment({
   onAssignDayOff: (branchId: string) => void;
   onToggleCustom: () => void;
   onSaveCustom: (patch: Partial<Shift>, branchId: string) => void;
+  onEnableMissingQuincenas?: () => void;
 }) {
   const controlsId = useId();
   const period = day.periodResolution.status === 'available' ? day.periodResolution.period : undefined;
@@ -106,7 +108,18 @@ export function WeekDayAssignment({
       )}
 
       {!assignable ? (
-        <p className="week-day-blocker" role="status">{day.message}</p>
+        <div className="week-day-blocker-wrap">
+          <p className="week-day-blocker" role="status">{day.message}</p>
+          {day.state === 'period-missing' && onEnableMissingQuincenas && (
+            <button
+              type="button"
+              className="subtle small btn-quick-enable-quincena"
+              onClick={onEnableMissingQuincenas}
+            >
+              ⚡ Habilitar quincenas
+            </button>
+          )}
+        </div>
       ) : (
         <>
           <button
