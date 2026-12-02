@@ -638,9 +638,17 @@ function AppContent({ initial, persist, backupCallbacks }: {
     return shifts.filter((s) => s.payPeriodId === selectedPeriod.id);
   }, [shifts, selectedPeriod]);
 
+  const filteredPeriodShifts = useMemo(() => {
+    if (branchFilter === 'all') return periodShifts;
+    const filteredIds = new Set(filteredEmployees.map((e) => e.id));
+    return periodShifts.filter((s) =>
+      s.overrideBranchId ? s.overrideBranchId === branchFilter : filteredIds.has(s.employeeId)
+    );
+  }, [periodShifts, branchFilter, filteredEmployees]);
+
   const periodScheduledMinutes = useMemo(() => {
     let minutes = 0;
-    for (const s of periodShifts) {
+    for (const s of filteredPeriodShifts) {
       if (s.restDay) continue;
       if (s.startTime && s.endTime) {
         const [sh, sm] = s.startTime.split(':').map(Number);
@@ -658,12 +666,12 @@ function AppContent({ initial, persist, backupCallbacks }: {
       }
     }
     return minutes;
-  }, [periodShifts]);
+  }, [filteredPeriodShifts]);
 
   const employeesWithPeriodShifts = useMemo(() => {
-    const ids = new Set(periodShifts.map((s) => s.employeeId));
+    const ids = new Set(filteredPeriodShifts.map((s) => s.employeeId));
     return filteredEmployees.filter((e) => ids.has(e.id)).length;
-  }, [periodShifts, filteredEmployees]);
+  }, [filteredPeriodShifts, filteredEmployees]);
 
   const branchMetrics = useMemo(() => {
     return branches.map((branch) => {
@@ -995,8 +1003,16 @@ function AppContent({ initial, persist, backupCallbacks }: {
       setEmployeeFormError('Por favor completa el nombre completo, la sede y un salario mensual mayor a 0.');
       return;
     }
-    setEmployeeFormError(null);
+    if (newEmployee.branchId === 'branch-avenida' && !newEmployee.role) {
+      setEmployeeFormError('Para la sede Avenida debes seleccionar el rol operativo (Sala o Domicilio).');
+      return;
+    }
     const cleanPin = newEmployee.pin?.trim();
+    if (cleanPin && !/^\d{4,6}$/.test(cleanPin)) {
+      setEmployeeFormError('El PIN de acceso debe tener entre 4 y 6 dígitos numéricos.');
+      return;
+    }
+    setEmployeeFormError(null);
     const cleanDoc = newEmployee.documentId.trim();
     const fallbackPin = cleanDoc.length >= 4 ? cleanDoc.slice(-4) : '1234';
     const employee: Employee = {
@@ -1052,7 +1068,25 @@ function AppContent({ initial, persist, backupCallbacks }: {
         else added += 1;
       }
     }
-    const omitted = plan.skipped.length + (plan.assignments.length - applied);
+    for (const restAssignment of plan.restDayAssignments ?? []) {
+      const saved = upsertShiftForPeriod(employee.id, restAssignment.payPeriodId, restAssignment.date, {
+        restDay: true,
+        templateId: undefined,
+        startTime: undefined,
+        endTime: undefined,
+        secondStart: undefined,
+        secondEnd: undefined,
+        breakMinutes: 0,
+        overrideBranchId: restAssignment.branchId === employee.branchId ? undefined : restAssignment.branchId
+      });
+      if (saved) {
+        applied += 1;
+        if (restAssignment.replaces) replaced += 1;
+        else added += 1;
+      }
+    }
+    const totalPlanned = plan.assignments.length + (plan.restDayAssignments?.length ?? 0);
+    const omitted = plan.skipped.length + (totalPlanned - applied);
     const protectedCount = plan.skipped.filter(isProtectedWeeklyLoadSkip).length;
     setScheduleNotice(
       applied > 0
@@ -1574,8 +1608,10 @@ function AppContent({ initial, persist, backupCallbacks }: {
               <div className="kpi-icon"><CheckCircle2 size={22} color="#D97706" /></div>
               <div className="kpi-content">
                 <span className="kpi-label">Turnos Registrados</span>
-                <span className="kpi-value">{periodShifts.length}</span>
-                <span className="kpi-sub">En {branches.length} sedes operativas</span>
+                <span className="kpi-value">{filteredPeriodShifts.length}</span>
+                <span className="kpi-sub">
+                  {branchFilter === 'all' ? `En ${branches.length} sedes operativas` : `En ${branchesMap.get(branchFilter)?.name ?? 'sede'}`}
+                </span>
               </div>
             </div>
 

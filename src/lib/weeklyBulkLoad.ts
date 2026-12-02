@@ -11,6 +11,13 @@ export interface WeeklyLoadAssignment {
   replaces?: Shift;
 }
 
+export interface WeeklyLoadRestAssignment {
+  date: string;
+  payPeriodId: string;
+  branchId: string;
+  replaces?: Shift;
+}
+
 export type WeeklyLoadSkipReason =
   | 'existing-assignment'
   | 'pending-branch'
@@ -42,6 +49,7 @@ export interface WeeklyLoadPlan {
   kind: ScheduledShiftKind;
   branchId: string;
   assignments: WeeklyLoadAssignment[];
+  restDayAssignments?: WeeklyLoadRestAssignment[];
   skipped: WeeklyLoadSkip[];
   restDayDate?: string;
   restDayWeekday?: number;
@@ -59,21 +67,13 @@ export function buildWeeklyLoadPlan(input: {
   const employee: Employee = schedule.employee;
   const branch = branches.find((candidate) => candidate.id === branchId);
   const assignments: WeeklyLoadAssignment[] = [];
+  const restDayAssignments: WeeklyLoadRestAssignment[] = [];
   const skipped: WeeklyLoadSkip[] = [];
   let restDayDate: string | undefined;
 
   for (const day of schedule.days) {
     const pushSkip = (reason: WeeklyLoadSkipReason) => skipped.push({ date: day.date, reason });
     const period = day.periodResolution.status === 'available' ? day.periodResolution.period : undefined;
-
-    if (restDayWeekday !== undefined) {
-      const weekday = new Date(`${day.date}T12:00:00Z`).getUTCDay();
-      if (weekday === restDayWeekday) {
-        restDayDate = day.date;
-        pushSkip('day-off-preserved');
-        continue;
-      }
-    }
 
     if (day.periodResolution.status === 'missing') {
       pushSkip('period-missing');
@@ -116,6 +116,21 @@ export function buildWeeklyLoadPlan(input: {
       pushSkip('pending-branch');
       continue;
     }
+
+    if (restDayWeekday !== undefined) {
+      const weekday = new Date(`${day.date}T12:00:00Z`).getUTCDay();
+      if (weekday === restDayWeekday) {
+        restDayDate = day.date;
+        restDayAssignments.push({
+          date: day.date,
+          payPeriodId: period.id,
+          branchId,
+          ...(replacement ? { replaces: replacement } : {})
+        });
+        continue;
+      }
+    }
+
     if (!branch) {
       pushSkip('branch-unavailable');
       continue;
@@ -141,6 +156,7 @@ export function buildWeeklyLoadPlan(input: {
     kind,
     branchId,
     assignments,
+    ...(restDayAssignments.length > 0 ? { restDayAssignments } : {}),
     skipped,
     ...(restDayDate ? { restDayDate } : {}),
     ...(restDayWeekday !== undefined ? { restDayWeekday } : {})

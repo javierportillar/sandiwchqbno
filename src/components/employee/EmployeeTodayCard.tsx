@@ -1,6 +1,7 @@
 import React from 'react';
 import type { Employee, Shift, Branch } from '../../types/payroll';
 import { getColombianWorkdayInfo } from '../../lib/colombianCalendar';
+import { getLocalTodayISO } from '../../lib/scheduleWeek';
 import { Clock, Calendar, MapPin, Coffee, Sparkles } from 'lucide-react';
 
 interface EmployeeTodayCardProps {
@@ -14,7 +15,7 @@ export const EmployeeTodayCard: React.FC<EmployeeTodayCardProps> = ({
   shifts,
   branches
 }) => {
-  const todayISO = new Date().toISOString().slice(0, 10);
+  const todayISO = getLocalTodayISO();
   const employeeShifts = shifts.filter((s) => s.employeeId === employee.id);
 
   // Today's shift

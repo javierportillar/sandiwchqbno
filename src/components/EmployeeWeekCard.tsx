@@ -146,8 +146,10 @@ export function EmployeeWeekCard({
     setLoadPreview(null);
   };
 
-  const replacementCount = loadPreview?.assignments.filter((item) => item.replaces).length ?? 0;
-  const newAssignmentCount = (loadPreview?.assignments.length ?? 0) - replacementCount;
+  const replacementCount = (loadPreview?.assignments.filter((item) => item.replaces).length ?? 0) +
+    (loadPreview?.restDayAssignments?.filter((item) => item.replaces).length ?? 0);
+  const totalPreviewChanges = (loadPreview?.assignments.length ?? 0) + (loadPreview?.restDayAssignments?.length ?? 0);
+  const newAssignmentCount = totalPreviewChanges - replacementCount;
   const protectedCount = loadPreview?.skipped.filter(isProtectedWeeklyLoadSkip).length ?? 0;
 
   return (
@@ -294,11 +296,11 @@ export function EmployeeWeekCard({
         {loadPreview && (
           <div className="weekly-load-preview" role="status" aria-live="polite">
             <strong>
-              {loadPreview.assignments.length
+              {totalPreviewChanges > 0
                 ? `Se reemplazarán ${replacementCount} turno(s) y se crearán ${newAssignmentCount} nuevo(s). ${protectedCount} fecha(s) protegida(s); ${loadPreview.skipped.length} omitida(s) en total.`
                 : `No hay días disponibles para asignar. ${protectedCount} fecha(s) protegida(s); ${loadPreview.skipped.length} omitida(s) en total.`}
             </strong>
-            {loadPreview.assignments.length > 0 && (
+            {(loadPreview.assignments.length > 0 || (loadPreview.restDayAssignments?.length ?? 0) > 0) && (
               <ul className="weekly-load-list">
                 {loadPreview.assignments.map((item) => (
                   <li key={item.date} className="weekly-load-change">
@@ -318,6 +320,20 @@ export function EmployeeWeekCard({
                       <span>{item.template.label}</span>
                       <span>{formatTemplateRange(item.template)}</span>
                       <small className="weekly-load-location">Sede: {formatBranchName(branches, item.branchId)}</small>
+                    </span>
+                  </li>
+                ))}
+                {(loadPreview.restDayAssignments ?? []).map((item) => (
+                  <li key={`rest-${item.date}`} className="weekly-load-change">
+                    <span>{formatDate(item.date)}</span>
+                    <span className="weekly-load-before">
+                      <small>{item.replaces ? 'Turno actual' : 'Celda vacía'}</small>
+                      <span>{item.replaces ? formatShiftRange(item.replaces) : 'Sin asignar'}</span>
+                    </span>
+                    <span className="weekly-load-arrow" aria-hidden="true">→</span>
+                    <span className="weekly-load-after">
+                      <small>{item.replaces ? 'Reemplazo' : 'Nueva asignación'}</small>
+                      <span>Día libre / descanso</span>
                     </span>
                   </li>
                 ))}
@@ -358,13 +374,13 @@ export function EmployeeWeekCard({
               <button
                 type="button"
                 className="primary"
-                disabled={loadPreview.assignments.length === 0}
+                disabled={totalPreviewChanges === 0}
                 onClick={() => {
                   actions.onApplyWeeklyLoad(employee, loadPreview);
                   setLoadPreview(null);
                 }}
               >
-                Aplicar {loadPreview.assignments.length} cambio(s)
+                Aplicar {totalPreviewChanges} cambio(s)
               </button>
               <button type="button" className="subtle" onClick={() => setLoadPreview(null)}>Cancelar</button>
             </div>

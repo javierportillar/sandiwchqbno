@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import type { Employee, Shift, Branch } from '../../types/payroll';
-import { addDaysToDate, getMondayWeekStart } from '../../lib/scheduleWeek';
+import { addDaysToDate, getLocalTodayISO, getMondayWeekStart } from '../../lib/scheduleWeek';
 import { calculateWeeklyScheduledMinutes } from '../../lib/weeklySchedule';
 import { getColombianWorkdayInfo } from '../../lib/colombianCalendar';
 import {
@@ -26,7 +26,7 @@ export const EmployeeWeekSchedule: React.FC<EmployeeWeekScheduleProps> = ({
   shifts,
   branches
 }) => {
-  const todayISO = useMemo(() => new Date().toISOString().slice(0, 10), []);
+  const todayISO = useMemo(() => getLocalTodayISO(), []);
   const initialMonday = useMemo(() => getMondayWeekStart(todayISO), [todayISO]);
   const [currentWeekStart, setCurrentWeekStart] = useState<string>(initialMonday);
 

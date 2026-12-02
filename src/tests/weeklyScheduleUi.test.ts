@@ -486,12 +486,14 @@ describe('week-first schedule interface', () => {
     fireEvent.change(screen.getByLabelText('Día libre / descanso'), { target: { value: '0' } });
     fireEvent.click(screen.getByRole('button', { name: 'Aplicar a la semana' }));
 
-    await waitFor(() => expect(JSON.parse(store.data.get('qbano-shifts')!)).toHaveLength(6));
+    await waitFor(() => expect(JSON.parse(store.data.get('qbano-shifts')!)).toHaveLength(7));
     const records = JSON.parse(store.data.get('qbano-shifts')!) as Shift[];
     expect(records.find((shift) => shift.date === '2026-01-13')).toMatchObject({
       templateId: 'unicentro-ls-partido'
     });
-    expect(records.some((shift) => shift.date === '2026-01-18')).toBe(false);
+    expect(records.find((shift) => shift.date === '2026-01-18')).toMatchObject({
+      restDay: true
+    });
     expect(await screen.findByText(/Carga aplicada a Test Employee/)).toBeTruthy();
   });
 });

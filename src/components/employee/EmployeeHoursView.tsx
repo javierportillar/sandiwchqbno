@@ -61,6 +61,7 @@ export const EmployeeHoursView: React.FC<EmployeeHoursViewProps> = ({
       totals.HED +
       totals.HEN +
       totals.DOM08 +
+      totals.DOM18 +
       totals.RN_DOM +
       totals.HED_DOM +
       totals.HEN_DOM
@@ -107,10 +108,10 @@ export const EmployeeHoursView: React.FC<EmployeeHoursViewProps> = ({
               <span className="badge-kpi">
                 <Moon size={14} /> Nocturnas: {totals.RN.toFixed(1)}h
               </span>
-              {(totals.DOM08 > 0 || totals.RN_DOM > 0) && (
+              {(totals.DOM08 > 0 || totals.DOM18 > 0 || totals.RN_DOM > 0 || totals.HED_DOM > 0 || totals.HEN_DOM > 0) && (
                 <span className="badge-kpi holiday">
                   <Sparkles size={14} /> Dominicales/Festivas:{' '}
-                  {(totals.DOM08 + totals.RN_DOM).toFixed(1)}h
+                  {(totals.DOM08 + totals.DOM18 + totals.RN_DOM + totals.HED_DOM + totals.HEN_DOM).toFixed(1)}h
                 </span>
               )}
             </div>
@@ -165,6 +166,15 @@ export const EmployeeHoursView: React.FC<EmployeeHoursViewProps> = ({
 
             <div className="hour-card panel">
               <div className="hour-card-header">
+                <Moon size={18} color="#15803D" />
+                <span className="hour-type">Dominical / Festivo Nocturno (DOM18)</span>
+              </div>
+              <div className="hour-value">{totals.DOM18.toFixed(2)} h</div>
+              <small className="muted">Trabajadas en domingo o festivo nocturno</small>
+            </div>
+
+            <div className="hour-card panel">
+              <div className="hour-card-header">
                 <Sparkles size={18} color="#15803D" />
                 <span className="hour-type">RN Dominical / Festivo (RN_DOM)</span>
               </div>
@@ -206,6 +216,7 @@ export const EmployeeHoursView: React.FC<EmployeeHoursViewProps> = ({
                     <th>HED (h)</th>
                     <th>HEN (h)</th>
                     <th>DOM (h)</th>
+                    <th>DOM Noct (h)</th>
                     <th>RN_DOM (h)</th>
                     <th>HED_DOM (h)</th>
                     <th>HEN_DOM (h)</th>
@@ -227,6 +238,7 @@ export const EmployeeHoursView: React.FC<EmployeeHoursViewProps> = ({
                         breakdown.hedHours +
                         breakdown.henHours +
                         breakdown.dom08Hours +
+                        breakdown.dom18Hours +
                         breakdown.rnDomHours +
                         breakdown.hedDomHours +
                         breakdown.henDomHours;
@@ -254,6 +266,7 @@ export const EmployeeHoursView: React.FC<EmployeeHoursViewProps> = ({
                           <td>{breakdown.hedHours.toFixed(1)}</td>
                           <td>{breakdown.henHours.toFixed(1)}</td>
                           <td>{breakdown.dom08Hours.toFixed(1)}</td>
+                          <td>{breakdown.dom18Hours.toFixed(1)}</td>
                           <td>{breakdown.rnDomHours.toFixed(1)}</td>
                           <td>{breakdown.hedDomHours.toFixed(1)}</td>
                           <td>{breakdown.henDomHours.toFixed(1)}</td>
@@ -265,7 +278,7 @@ export const EmployeeHoursView: React.FC<EmployeeHoursViewProps> = ({
                     })
                   ) : (
                     <tr>
-                      <td colSpan={10} className="muted" style={{ textAlign: 'center', padding: '16px' }}>
+                      <td colSpan={13} className="muted" style={{ textAlign: 'center', padding: '16px' }}>
                         No hay turnos registrados para esta quincena.
                       </td>
                     </tr>
@@ -288,6 +301,7 @@ export const EmployeeHoursView: React.FC<EmployeeHoursViewProps> = ({
                     breakdown.hedHours +
                     breakdown.henHours +
                     breakdown.dom08Hours +
+                    breakdown.dom18Hours +
                     breakdown.rnDomHours +
                     breakdown.hedDomHours +
                     breakdown.henDomHours;
@@ -326,6 +340,9 @@ export const EmployeeHoursView: React.FC<EmployeeHoursViewProps> = ({
                           )}
                           {breakdown.dom08Hours > 0 && (
                             <span className="mini-chip dom">DOM: {breakdown.dom08Hours.toFixed(1)}h</span>
+                          )}
+                          {breakdown.dom18Hours > 0 && (
+                            <span className="mini-chip dom">DOM Noct: {breakdown.dom18Hours.toFixed(1)}h</span>
                           )}
                           {breakdown.rnDomHours > 0 && (
                             <span className="mini-chip rn-dom">RN DOM: {breakdown.rnDomHours.toFixed(1)}h</span>
