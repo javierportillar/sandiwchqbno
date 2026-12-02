@@ -1031,10 +1031,11 @@ function AppContent({ initial, persist, backupCallbacks }: {
       branches,
       kind: reviewedPlan.kind,
       branchId: reviewedPlan.branchId,
-      pendingBranches
+      pendingBranches,
+      restDayWeekday: reviewedPlan.restDayWeekday
     });
     if (!weeklyLoadPlansMatch(reviewedPlan, plan)) {
-      setScheduleNotice(`La semana de ${employee.fullName} cambió después de la vista previa. No se aplicó ningún cambio; revisá la carga nuevamente.`);
+      setScheduleNotice(`La semana de ${employee.fullName} cambió después de la vista previa. No se aplicó ningún cambio; revisa la carga nuevamente.`);
       return;
     }
     let applied = 0;

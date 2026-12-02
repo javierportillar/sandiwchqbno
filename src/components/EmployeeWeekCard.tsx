@@ -122,16 +122,28 @@ export function EmployeeWeekCard({
     setLoadPreview(null);
   }, [schedule, employee.habitualShiftKind, employee.branchId, branches, pendingBranches]);
 
-  const reviewWeeklyLoad = () => {
-    if (!loadKind) return;
-    setLoadPreview(buildWeeklyLoadPlan({
+  const buildCurrentPlan = (): WeeklyLoadPlan | null => {
+    if (!loadKind) return null;
+    return buildWeeklyLoadPlan({
       schedule,
       branches,
       kind: loadKind,
       branchId: loadBranchId,
       pendingBranches,
       restDayWeekday: restDayWeekday === '' ? undefined : restDayWeekday
-    }));
+    });
+  };
+
+  const reviewWeeklyLoad = () => {
+    const plan = buildCurrentPlan();
+    if (plan) setLoadPreview(plan);
+  };
+
+  const applyWeeklyLoadDirect = () => {
+    const plan = buildCurrentPlan();
+    if (!plan) return;
+    actions.onApplyWeeklyLoad(employee, plan);
+    setLoadPreview(null);
   };
 
   const replacementCount = loadPreview?.assignments.filter((item) => item.replaces).length ?? 0;
@@ -263,9 +275,21 @@ export function EmployeeWeekCard({
               <option value="">Sin día libre fijo</option>
             </select>
           </label>
-          <button type="button" className="primary" onClick={reviewWeeklyLoad} disabled={!loadKind}>
-            Previsualizar carga semanal
-          </button>
+          <div className="weekly-load-action-buttons" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            <button type="button" className="primary" onClick={applyWeeklyLoadDirect} disabled={!loadKind}>
+              Aplicar a la semana
+            </button>
+            <button
+              type="button"
+              className="subtle"
+              aria-label="Previsualizar carga semanal"
+              onClick={reviewWeeklyLoad}
+              disabled={!loadKind}
+              title="Ver resumen antes de aplicar"
+            >
+              Previsualizar
+            </button>
+          </div>
         </div>
         {loadPreview && (
           <div className="weekly-load-preview" role="status" aria-live="polite">

@@ -44,6 +44,7 @@ export interface WeeklyLoadPlan {
   assignments: WeeklyLoadAssignment[];
   skipped: WeeklyLoadSkip[];
   restDayDate?: string;
+  restDayWeekday?: number;
 }
 
 export function buildWeeklyLoadPlan(input: {
@@ -141,7 +142,8 @@ export function buildWeeklyLoadPlan(input: {
     branchId,
     assignments,
     skipped,
-    ...(restDayDate ? { restDayDate } : {})
+    ...(restDayDate ? { restDayDate } : {}),
+    ...(restDayWeekday !== undefined ? { restDayWeekday } : {})
   };
 }
 
