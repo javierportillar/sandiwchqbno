@@ -16,7 +16,7 @@ type RestoreReason = Extract<RestoreResult, { ok: false }>['reason'];
 
 const EXPORT_MESSAGES: Record<Exclude<LocalBackupExportResult, 'requested'>, string> = {
   'locks-unavailable': 'Este navegador no ofrece Web Locks. No se generó ni descargó la copia.',
-  'lock-failed': 'No se pudo adquirir el bloqueo exclusivo. No se generó ni descargó la copia; reintentá.',
+  'lock-failed': 'No se pudo adquirir el bloqueo exclusivo. No se generó ni descargó la copia; reintenta.',
   'read-failed': 'No se pudieron leer todas las claves locales; no se generó la copia.',
   'download-failed': 'No se pudo completar la solicitud de descarga. Comprueba las opciones del navegador.'
 };
@@ -172,7 +172,7 @@ export function LocalBackup({
       <h3>Copia de seguridad local</h3>
       <p>El archivo JSON no está cifrado y contiene datos de empleados y salarios. Guárdalo en un lugar seguro.</p>
       <p>La copia incluye solo lo persistido en este navegador; si falló un guardado, los cambios que solo están en memoria pueden faltar.</p>
-      <p>Cerrá las otras pestañas de esta aplicación antes de restaurar, especialmente las abiertas con versiones anteriores.</p>
+      <p>Cierra las otras pestañas de esta aplicación antes de restaurar, especialmente las abiertas con versiones anteriores.</p>
       <button className="subtle" type="button" onClick={() => void exportBackup()} disabled={exportBusy}>
         {exportBusy ? 'Preparando copia local…' : 'Exportar copia local (JSON)'}
       </button>
@@ -182,7 +182,7 @@ export function LocalBackup({
 
       <div className="local-backup-restore">
         <h4>Restaurar desde un archivo JSON</h4>
-        <p>La importación conserva sin cambios el texto original de las seis claves. Revisá la vista previa antes de confirmar.</p>
+        <p>La importación conserva sin cambios el texto original de las seis claves. Revisa la vista previa antes de confirmar.</p>
         <label htmlFor={fileInputId}>Seleccionar archivo JSON de respaldo</label>
         <input ref={fileInput} id={fileInputId} type="file" accept="application/json,.json" onChange={selectFile} disabled={busy} />
         {!lockAvailable && <p role="note">La restauración requiere Web Locks y está deshabilitada en este navegador.</p>}
@@ -251,7 +251,7 @@ export function LocalRestoreRecovery({
         return;
       }
       setCurrent(updated);
-      setNotice('La copia se aplicó y verificó. Elegí conservarla o revertirla; la aplicación sigue bloqueada.');
+      setNotice('La copia se aplicó y verificó. Elige conservarla o revertirla; la aplicación sigue bloqueada.');
       return;
     }
     onResolved();
@@ -262,8 +262,8 @@ export function LocalRestoreRecovery({
       <section className="panel storage-error" role="alert" aria-labelledby="restore-recovery-title">
         <h1 id="restore-recovery-title">Recuperación de datos locales requerida</h1>
         <p>La edición está bloqueada hasta resolver o revisar el registro de recuperación. No borres los datos del navegador.</p>
-        <p>El respaldo contiene datos locales sin cifrar. Cerrá las otras pestañas de esta aplicación, especialmente las abiertas con versiones anteriores, antes de continuar.</p>
-        {current.kind === 'malformed' && <p>El registro de recuperación está dañado o tiene un formato desconocido. Se conserva y no se harán escrituras automáticas; contactá a soporte.</p>}
+        <p>El respaldo contiene datos locales sin cifrar. Cierra las otras pestañas de esta aplicación, especialmente las abiertas con versiones anteriores, antes de continuar.</p>
+        {current.kind === 'malformed' && <p>El registro de recuperación está dañado o tiene un formato desconocido. Se conserva y no se harán escrituras automáticas; contacta a soporte.</p>}
         {current.kind === 'unavailable' && <p>El navegador impidió leer el registro. No se puede confirmar si hay una operación parcial; la aplicación permanece bloqueada.</p>}
         {current.kind === 'valid' && (
           <>

@@ -101,7 +101,9 @@ export function EmployeeWeekCard({
   const { employee, days, calculation } = schedule;
   const employeeBranch = branches.find((branch) => branch.id === employee.branchId);
   const reviewIssues = schedule.issues.filter((item) =>
-    item.code !== 'unassigned_day_state' && item.code !== 'missing_day_state'
+    item.code !== 'unassigned_day_state' &&
+    item.code !== 'missing_day_state' &&
+    !(actions.onEnableMissingQuincenas && item.code === 'period_missing')
   );
   const warningCount = reviewIssues.length;
   const coverageLabel = calculation.coverageStatus === 'confirmed' ? 'Cobertura confirmada' : 'Cobertura incompleta';
@@ -174,17 +176,8 @@ export function EmployeeWeekCard({
               {warningCount > 3 && <li>Y {warningCount - 3} aviso(s) adicional(es).</li>}
             </ul>
           )}
-          {calculation.coverageStatus === 'incomplete' && <p>Completa las asignaciones o marca explícitamente “Día libre”.</p>}
-          {reviewIssues.some((item) => item.code === 'missing_period_date') && actions.onEnableMissingQuincenas && (
-            <div style={{ marginTop: '0.5rem' }}>
-              <button
-                type="button"
-                className="primary small"
-                onClick={() => actions.onEnableMissingQuincenas?.()}
-              >
-                ⚡ Habilitar quincenas de esta semana
-              </button>
-            </div>
+          {calculation.coverageStatus === 'incomplete' && (
+            <p>Completa las asignaciones o marca explícitamente “Día libre”.</p>
           )}
         </div>
       )}
@@ -196,7 +189,7 @@ export function EmployeeWeekCard({
             <p>
               {employee.habitualShiftKind
                 ? `Turno habitual sugerido: ${KIND_LABEL[employee.habitualShiftKind]}.`
-                : 'No hay un turno habitual configurado; elegí uno para esta carga.'}
+                : 'No hay un turno habitual configurado; elige uno para esta carga.'}
               {' '}La sugerencia no asigna turnos por sí sola. Los días libres y las fechas con revisión se conservan.
             </p>
           </div>
@@ -211,16 +204,20 @@ export function EmployeeWeekCard({
               setLoadKind(event.target.value as ScheduledShiftKind | '');
               setLoadPreview(null);
             }}>
-              <option value="">Elegí un turno…</option>
+              <option value="">Elige un turno…</option>
               {SCHEDULED_KINDS.map((kind) => <option key={kind} value={kind}>{KIND_LABEL[kind]}</option>)}
             </select>
           </label>
           <label>
-            Sede de destino para turnos nuevos y reemplazados
-            <select value={loadBranchId} onChange={(event) => {
-              setLoadBranchId(event.target.value);
-              setLoadPreview(null);
-            }}>
+            Sede de destino
+            <select
+              aria-label="Sede de destino para turnos nuevos y reemplazados"
+              value={loadBranchId}
+              onChange={(event) => {
+                setLoadBranchId(event.target.value);
+                setLoadPreview(null);
+              }}
+            >
               {branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
             </select>
           </label>
@@ -297,7 +294,7 @@ export function EmployeeWeekCard({
               <div className="weekly-load-missing-period-alert">
                 <div className="alert-text">
                   <span>⚠️ Hay fechas omitidas porque falta el período de pago (quincena).</span>
-                  <small className="muted">Habilitá las quincenas con un clic para poder asignar turnos en todos los días.</small>
+                  <small className="muted">Habilita las quincenas con un clic para poder asignar turnos en todos los días.</small>
                 </div>
                 <button
                   type="button"

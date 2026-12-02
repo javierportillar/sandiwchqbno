@@ -109,15 +109,12 @@ export function WeekDayAssignment({
 
       {!assignable ? (
         <div className="week-day-blocker-wrap">
-          <p className="week-day-blocker" role="status">{day.message}</p>
-          {day.state === 'period-missing' && onEnableMissingQuincenas && (
-            <button
-              type="button"
-              className="subtle small btn-quick-enable-quincena"
-              onClick={onEnableMissingQuincenas}
-            >
-              ⚡ Habilitar quincenas
-            </button>
+          {day.state === 'period-missing' ? (
+            <p className="week-day-blocker muted" role="status">
+              {onEnableMissingQuincenas ? 'Habilita las quincenas arriba para asignar.' : day.message}
+            </p>
+          ) : (
+            <p className="week-day-blocker" role="status">{day.message}</p>
           )}
         </div>
       ) : (
@@ -131,7 +128,7 @@ export function WeekDayAssignment({
             onClick={onToggle}
           >
             {day.state === 'unassigned' ? 'Sin asignar · Elegir turno' : 'Editar asignación'}
-            <span aria-hidden="true">{open ? '−' : '+'}</span>
+            <span aria-hidden="true">{open ? '−' : day.state === 'unassigned' ? '+' : '✎'}</span>
           </button>
 
           {open && (

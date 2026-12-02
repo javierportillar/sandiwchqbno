@@ -365,7 +365,7 @@ export const seededPayPeriods: PayPeriod[] = [
     companyId: seededCompany.id,
     startDate: '2026-01-01',
     endDate: '2026-01-15',
-    label: '2026-01-01 a 2026-01-15'
+    label: '1ra Quincena Enero 2026 (2026-01-01 a 2026-01-15)'
   },
   {
     id: 'period-2026-01-2',

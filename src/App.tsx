@@ -1088,7 +1088,7 @@ function AppContent({ initial, persist, backupCallbacks }: {
 
     setSelectedPeriodId(targets[0].id);
     setScheduleNotice(
-      `Se habilitaron ${targets.length} quincena(s) para esta semana (${targets.map((t) => t.label).join(', ')}). Ya podés asignar turnos en todos los días.`
+      `Se habilitaron ${targets.length} quincena(s) para esta semana (${targets.map((t) => t.label).join(', ')}). Ya puedes asignar turnos en todos los días.`
     );
   };
 
@@ -1371,9 +1371,9 @@ function AppContent({ initial, persist, backupCallbacks }: {
               <Building2 size={20} color="#D97706" />
               <span className="brand-name">Sándwich Qbano</span>
             </div>
-            <h1 className="admin-app-title">Sándwich Qbano — Gestión de Nómina Quincenal</h1>
+            <h1 className="admin-app-title">Gestión de Nómina Quincenal</h1>
             <small className="muted">
-              Empresa: {seededCompany.name} | Sede central: Cali, Colombia | Timezone: America/Bogota
+              Cali, Colombia · Zona horaria America/Bogota · Almacenamiento local
             </small>
           </div>
           <div className="admin-header-actions" style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
@@ -1566,10 +1566,10 @@ function AppContent({ initial, persist, backupCallbacks }: {
               <div className="kpi-content">
                 <span className="kpi-label">Estado de Nómina</span>
                 <span className="kpi-value" style={{ fontSize: '1.15rem' }}>
-                  {calculationResult ? 'Liquidada' : periodShifts.length > 0 ? 'Lista p/ cálculo' : 'Sin turnos'}
+                  {calculationResult ? 'Liquidada' : periodShifts.length > 0 ? 'Listo para cálculo' : 'Sin turnos'}
                 </span>
                 <span className="kpi-sub">
-                  {calculationResult ? 'Resumen y Excel listos' : 'Pendiente liquidar en pestaña Cálculo'}
+                  {calculationResult ? 'Resumen y Excel listos' : 'Pendiente en Cálculo'}
                 </span>
               </div>
             </div>
@@ -1614,10 +1614,6 @@ function AppContent({ initial, persist, backupCallbacks }: {
 
           {/* Calendario de Períodos Quincenales */}
           <div className="dashboard-period-section">
-            <h3>Calendario y Generador de Quincenas Legales</h3>
-            <p className="muted small">
-              Audita y genera quincenas estándar (1-15 y 16-fin de mes) conforme a la legislación laboral colombiana.
-            </p>
             <div className="period-manager-container">
               <PeriodCalendar
                 periods={periods}
@@ -1644,10 +1640,11 @@ function AppContent({ initial, persist, backupCallbacks }: {
               <span>{employeeFormError}</span>
             </div>
           )}
-          <div className="grid grid-2">
+          <div className="grid employees-form-grid">
             <label>
               Nombre completo
               <input
+                placeholder="Ej. Laura Martínez"
                 value={newEmployee.fullName}
                 onChange={(event) =>
                   setNewEmployee((prev) => ({ ...prev, fullName: event.target.value }))
@@ -1657,6 +1654,7 @@ function AppContent({ initial, persist, backupCallbacks }: {
             <label>
               Documento
               <input
+                placeholder="Cédula de ciudadanía"
                 value={newEmployee.documentId}
                 onChange={(event) =>
                   setNewEmployee((prev) => ({ ...prev, documentId: event.target.value }))
@@ -1691,6 +1689,7 @@ function AppContent({ initial, persist, backupCallbacks }: {
                   }))
                 }
               />
+              <small className="muted">Equivalente: {pesos(Number(newEmployee.baseMonthlySalary) || 0)}</small>
             </label>
             {newEmployee.branchId === 'branch-avenida' && (
               <label>
@@ -1743,11 +1742,11 @@ function AppContent({ initial, persist, backupCallbacks }: {
             </button>
           </div>
 
-          <div className="table-filter-pills" style={{ display: 'flex', gap: '0.5rem', margin: '1rem 0 0.5rem 0', flexWrap: 'wrap', alignItems: 'center' }}>
-            <span className="muted small" style={{ marginRight: '0.25rem' }}>Filtrar colaboradores:</span>
+          <div className="table-filter-pills">
+            <span className="muted small">Filtrar colaboradores:</span>
             <button
               type="button"
-              className={`chip ${branchFilter === 'all' ? 'chip-active-neutral' : ''}`}
+              className={`chip chip-filter ${branchFilter === 'all' ? 'chip-active-neutral' : ''}`}
               onClick={() => setBranchFilter('all')}
             >
               Todas ({employees.length})
@@ -1758,7 +1757,7 @@ function AppContent({ initial, persist, backupCallbacks }: {
                 <button
                   key={b.id}
                   type="button"
-                  className={`chip ${branchFilter === b.id ? 'chip-active' : ''}`}
+                  className={`chip chip-filter ${branchFilter === b.id ? 'chip-active-neutral' : ''}`}
                   onClick={() => setBranchFilter(b.id)}
                 >
                   {b.name} ({count})
@@ -1767,8 +1766,8 @@ function AppContent({ initial, persist, backupCallbacks }: {
             })}
           </div>
 
-          <div className="table-wrap">
-            <table>
+          <div className="table-wrap employees-table-wrap">
+            <table className="employees-table compact-table">
               <thead>
                 <tr>
                   <th>Nombre</th>
@@ -1786,10 +1785,14 @@ function AppContent({ initial, persist, backupCallbacks }: {
                   .filter((e) => branchFilter === 'all' || e.branchId === branchFilter)
                   .map((employee) => (
                   <tr key={employee.id}>
-                    <td>{employee.fullName}</td>
-                    <td>{employee.documentId ?? '-'}</td>
-                    <td>{branchesMap.get(employee.branchId)?.name}</td>
-                    <td>
+                    <td data-label="Nombre"><strong>{employee.fullName}</strong></td>
+                    <td data-label="Documento">{employee.documentId ?? '-'}</td>
+                    <td data-label="Sede">
+                      <span className={`branch-badge branch-badge-${branchClassSuffix(employee.branchId)}`}>
+                        {branchesMap.get(employee.branchId)?.name}
+                      </span>
+                    </td>
+                    <td data-label="Rol">
                       {employee.branchId === 'branch-avenida' ? (
                         <select
                           value={employee.role ?? ''}
@@ -1808,10 +1811,10 @@ function AppContent({ initial, persist, backupCallbacks }: {
                           <option value="domicilio">Domicilio</option>
                         </select>
                       ) : (
-                        <span className="muted">—</span>
+                        <span className="muted">No aplica</span>
                       )}
                     </td>
-                    <td>
+                    <td data-label="Turno habitual">
                       <select
                         aria-label={`Turno habitual de ${employee.fullName}`}
                         value={employee.habitualShiftKind ?? ''}
@@ -1829,11 +1832,10 @@ function AppContent({ initial, persist, backupCallbacks }: {
                         <option value="doblado">Doblado</option>
                       </select>
                     </td>
-                    <td>{pesos(employee.baseMonthlySalary)}</td>
-                    <td>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                    <td data-label="Básico">{pesos(employee.baseMonthlySalary)}</td>
+                    <td data-label="PIN Acceso">
+                      <div className="pin-input-group">
                         <input
-                          style={{ width: '65px', padding: '4px 6px', fontSize: '0.82rem' }}
                           type={showPins[employee.id] ? 'text' : 'password'}
                           maxLength={6}
                           value={employee.pin ?? (employee.documentId && employee.documentId.length >= 4 ? employee.documentId.slice(-4) : '1234')}
@@ -1847,8 +1849,7 @@ function AppContent({ initial, persist, backupCallbacks }: {
                         />
                         <button
                           type="button"
-                          className="subtle"
-                          style={{ padding: '2px 5px', minWidth: 'auto', display: 'flex', alignItems: 'center' }}
+                          className="pin-toggle-btn"
                           title={showPins[employee.id] ? 'Ocultar PIN' : 'Ver PIN'}
                           onClick={() => setShowPins((prev) => ({ ...prev, [employee.id]: !prev[employee.id] }))}
                         >
@@ -1856,9 +1857,9 @@ function AppContent({ initial, persist, backupCallbacks }: {
                         </button>
                       </div>
                     </td>
-                    <td>
+                    <td data-label="Estado">
                       <button
-                        className={employee.active ? 'subtle' : 'danger'}
+                        className={employee.active ? 'status-pill-active' : 'status-pill-inactive'}
                         onClick={() =>
                           setEmployees((prev) =>
                             prev.map((item) =>
@@ -1972,11 +1973,11 @@ function AppContent({ initial, persist, backupCallbacks }: {
               <span className="branch-badge branch-badge-unico">Único</span>
             </div>
             <div className="legend-group">
-              <span className="legend-label">Turnos</span>
-              <span className="chip chip-partido chip-active">Partido</span>
-              <span className="chip chip-normal chip-active">Normal</span>
-              <span className="chip chip-doblado chip-active">Doblado</span>
-              <span className="chip chip-descanso chip-active">Descanso</span>
+              <span className="legend-label">Referencia</span>
+              <span className="chip legend-chip chip-partido chip-active">Partido</span>
+              <span className="chip legend-chip chip-normal chip-active">Normal</span>
+              <span className="chip legend-chip chip-doblado chip-active">Doblado</span>
+              <span className="chip legend-chip chip-descanso chip-active">Descanso</span>
             </div>
           </div>
 
@@ -2004,7 +2005,7 @@ function AppContent({ initial, persist, backupCallbacks }: {
                 <button
                   key={kind}
                   type="button"
-                  className={`chip chip-${kind} ${activeBrush === kind ? 'chip-active' : ''}`}
+                  className={`chip brush-btn chip-${kind} ${activeBrush === kind ? 'chip-active' : ''}`}
                   onClick={() => setActiveBrush((prev) => (prev === kind ? null : kind))}
                 >
                   {fullShiftKindLabel(kind)}
@@ -2012,17 +2013,17 @@ function AppContent({ initial, persist, backupCallbacks }: {
               ))}
               <button
                 type="button"
-                className={`chip ${activeBrush === null ? 'chip-active-neutral' : ''}`}
+                className={`chip brush-btn ${activeBrush === null ? 'chip-active-neutral' : ''}`}
                 onClick={() => setActiveBrush(null)}
               >
                 Sin modo
               </button>
             </div>
-            {activeBrush && (
-              <small className="muted">
-                Modo <strong>{fullShiftKindLabel(activeBrush)}</strong> activo — clic en cualquier día para aplicar. Sobrescribe el turno existente.
-              </small>
-            )}
+            <small className="muted">
+              {activeBrush
+                ? <>Modo <strong>{fullShiftKindLabel(activeBrush)}</strong> activo — toca cualquier día abajo para aplicarlo al instante.</>
+                : '1. Elige un modo arriba para pintar varios días rápido, o usa "Sin modo" para editar celda por celda.'}
+            </small>
 
             {sessionAssignments.length > 0 && (
               <div className="session-detail">
@@ -2361,7 +2362,7 @@ function AppContent({ initial, persist, backupCallbacks }: {
                 >
                   {periods.map((period) => (
                     <option key={period.id} value={period.id}>
-                      {period.label} · {period.startDate} — {period.endDate}
+                      {period.label.includes(period.startDate) ? period.label : `${period.label} · ${period.startDate} — ${period.endDate}`}
                     </option>
                   ))}
                 </select>
@@ -2463,7 +2464,7 @@ function AppContent({ initial, persist, backupCallbacks }: {
                   </span>
                 </div>
                 <div className="table-wrap">
-                  <table>
+                  <table className="compact-table">
                     <thead>
                       <tr>
                         <th>Sede</th>
@@ -2492,53 +2493,53 @@ function AppContent({ initial, persist, backupCallbacks }: {
                 </div>
               </div>
 
-              <h3>Detalle diario por turno (Hoja 1)</h3>
-              <div className="table-wrap">
-                <table>
+              <h3>Detalle diario por turno</h3>
+              <div className="table-wrap payroll-detail-table-wrap">
+                <table className="payroll-detail-table">
                   <thead>
                     <tr>
                       <th>Empleado</th>
                       <th>Fecha</th>
-                      <th>Día especial / recargo legal de referencia</th>
+                      <th>Día especial / referencia</th>
                       <th>Sede</th>
                       <th>Turno</th>
                       <th>ORD</th>
                       <th>RN</th>
                       <th>HED</th>
                       <th>HEN</th>
-                      <th>DOMIN. DIURNO</th>
-                      <th>DOMIN. NOCTURNO</th>
-                      <th>RN DOMIN</th>
-                      <th>HED DOMIN</th>
-                      <th>HEN DOMIN</th>
+                      <th>Dom. Diurno</th>
+                      <th>Dom. Noct.</th>
+                      <th>RN Dom.</th>
+                      <th>HED Dom.</th>
+                      <th>HEN Dom.</th>
                     </tr>
                   </thead>
                   <tbody>
                     {calculationResult.dayBreakdowns.map((item) => (
                       <tr key={buildShiftKey(item.employeeId, item.shift.payPeriodId, item.date)}>
-                        <td>{item.employeeName}</td>
-                        <td>{item.date}</td>
+                        <td><strong>{item.employeeName}</strong></td>
+                        <td className="nowrap">{item.date}</td>
                         <td>{item.breakdown.workdayRateReference ?? '—'}</td>
-                        <td>{branchesMap.get(item.shift.overrideBranchId ?? employees.find((employee) => employee.id === item.employeeId)?.branchId ?? '')?.name ?? '—'}</td>
-                        <td>{formatShiftRange(item.shift)}</td>
-                        <td>{fixed2(item.breakdown.ordHours)}</td>
-                        <td>{fixed2(item.breakdown.rnHours)}</td>
-                        <td>{fixed2(item.breakdown.hedHours)}</td>
-                        <td>{fixed2(item.breakdown.henHours)}</td>
-                        <td>{fixed2(item.breakdown.dom08Hours)}</td>
-                        <td>{fixed2(item.breakdown.dom18Hours)}</td>
-                        <td>{fixed2(item.breakdown.rnDomHours)}</td>
-                        <td>{fixed2(item.breakdown.hedDomHours)}</td>
-                        <td>{fixed2(item.breakdown.henDomHours)}</td>
+                        <td className="nowrap">{branchesMap.get(item.shift.overrideBranchId ?? employees.find((employee) => employee.id === item.employeeId)?.branchId ?? '')?.name ?? '—'}</td>
+                        <td className="nowrap">{formatShiftRange(item.shift)}</td>
+                        <td className="num">{fixed2(item.breakdown.ordHours)}</td>
+                        <td className="num">{fixed2(item.breakdown.rnHours)}</td>
+                        <td className="num">{fixed2(item.breakdown.hedHours)}</td>
+                        <td className="num">{fixed2(item.breakdown.henHours)}</td>
+                        <td className="num">{fixed2(item.breakdown.dom08Hours)}</td>
+                        <td className="num">{fixed2(item.breakdown.dom18Hours)}</td>
+                        <td className="num">{fixed2(item.breakdown.rnDomHours)}</td>
+                        <td className="num">{fixed2(item.breakdown.hedDomHours)}</td>
+                        <td className="num">{fixed2(item.breakdown.henDomHours)}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
 
-              <h3>Resumen por empleado (Hoja 2)</h3>
+              <h3>Resumen de horas por colaborador</h3>
               <div className="table-wrap">
-                <table>
+                <table className="compact-table">
                   <thead>
                     <tr>
                       <th>Empleado</th>
@@ -2550,9 +2551,9 @@ function AppContent({ initial, persist, backupCallbacks }: {
                   <tbody>
                     {calculationResult.summaries.map((summary) => (
                       <tr key={summary.employeeId}>
-                        <td>{summary.employeeName}</td>
+                        <td><strong>{summary.employeeName}</strong></td>
                         {HOURS_COLUMNS.map((key) => (
-                          <td key={key}>{fixed2(summary.totals[key])}</td>
+                          <td className="num" key={key}>{fixed2(summary.totals[key])}</td>
                         ))}
                       </tr>
                     ))}
@@ -2560,15 +2561,15 @@ function AppContent({ initial, persist, backupCallbacks }: {
                 </table>
               </div>
 
-              <h3>Liquidación “HORAS EXTRAS” (Hoja 3)</h3>
+              <h3>Liquidación quincenal y desprendibles</h3>
               {calculationResult.summaries.map((summary) => (
                 <div key={`liq-${summary.employeeId}`} className="panel grid">
-                  <div className="row">
+                  <div className="row" style={{ justifyContent: 'space-between' }}>
                     <strong>{summary.employeeName}</strong>
                     <span className="badge">VrHoraBase: {pesos(summary.vrHoraBase)}</span>
                   </div>
                   <div className="table-wrap">
-                    <table>
+                    <table className="compact-table payroll-slip-table">
                       <thead>
                         <tr>
                           <th>Tipo</th>
@@ -2578,18 +2579,21 @@ function AppContent({ initial, persist, backupCallbacks }: {
                         </tr>
                       </thead>
                       <tbody>
-                        {HOURS_COLUMNS.filter((key) => key !== 'ORD').map((key) => (
-                          <tr key={key}>
-                            <td>{LABEL_BY_KEY[key]}</td>
-                            <td>{fixed2(summary.totals[key])}</td>
-                            <td>{pesos(summary.vrHoraBase)}</td>
-                            <td>{pesos(summary.subtotals[key])}</td>
-                          </tr>
-                        ))}
+                        {HOURS_COLUMNS.filter((key) => key !== 'ORD').map((key) => {
+                          const qty = summary.totals[key];
+                          return (
+                            <tr key={key} className={qty === 0 ? 'row-muted-zero' : ''}>
+                              <td>{LABEL_BY_KEY[key]}</td>
+                              <td className="num">{fixed2(qty)}</td>
+                              <td className="num">{pesos(summary.vrHoraBase)}</td>
+                              <td className="num">{pesos(summary.subtotals[key])}</td>
+                            </tr>
+                          );
+                        })}
                         <tr>
-                          <td>TOTAL HORAS EXTRAS</td>
+                          <td><strong>TOTAL HORAS EXTRAS</strong></td>
                           <td colSpan={2}></td>
-                          <td>{pesos(summary.totalExtras)}</td>
+                          <td className="num"><strong>{pesos(summary.totalExtras)}</strong></td>
                         </tr>
                         <tr>
                           <td>AJUSTE AL CIEN</td>
@@ -2597,6 +2601,7 @@ function AppContent({ initial, persist, backupCallbacks }: {
                           <td>
                             <input
                               type="number"
+                              className="compact-adjustment-input"
                               value={periodAdjustments[summary.employeeId] ?? 0}
                               onChange={(event) =>
                                 updateAdjustment(summary.employeeId, Number(event.target.value))
@@ -2605,13 +2610,15 @@ function AppContent({ initial, persist, backupCallbacks }: {
                           </td>
                         </tr>
                         <tr>
-                          <td>TOTAL</td>
+                          <td><strong>TOTAL</strong></td>
                           <td colSpan={2}></td>
-                          <td>
-                            {pesos(
-                              summary.totalExtras +
-                                (periodAdjustments[summary.employeeId] ?? summary.adjustment)
-                            )}
+                          <td className="num">
+                            <strong>
+                              {pesos(
+                                summary.totalExtras +
+                                  (periodAdjustments[summary.employeeId] ?? summary.adjustment)
+                              )}
+                            </strong>
                           </td>
                         </tr>
                       </tbody>
@@ -2707,10 +2714,12 @@ function AppContent({ initial, persist, backupCallbacks }: {
 
       {activeTab === 'configuracion' && (
         <section className="panel grid">
-          <h2>5. Configuración</h2>
-          <div className="badge-saved" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '6px 14px', background: '#ECFDF5', color: '#065F46', borderRadius: '20px', fontSize: '0.82rem', fontWeight: 500, border: '1px solid #A7F3D0', margin: '0.25rem 0 1rem 0' }}>
-            <CheckCircle2 size={16} color="#059669" />
-            <span>Los cambios en la configuración se guardan automáticamente en tu navegador</span>
+          <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+            <h2>5. Configuración</h2>
+            <div className="badge-saved">
+              <CheckCircle2 size={15} color="#059669" />
+              <span>Guardado automático activo</span>
+            </div>
           </div>
 
           <LocalBackup {...backupCallbacks} />

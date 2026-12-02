@@ -69,11 +69,11 @@ export function WeeklyScheduleSummary({
           <ul>
             {payrollWarnings.map((warning) => warning.code === 'seven-consecutive-calendar-days' ? (
               <li key={`${warning.employeeId}-${warning.code}`}>
-                <strong>{warning.employeeName}:</strong> tiene horas asignadas los 7 días de la semana. Se conserva la programación solicitada; revisá el régimen laboral aplicable.
+                <strong>{warning.employeeName}:</strong> tiene horas asignadas los 7 días de la semana. Se conserva la programación solicitada; revisa el régimen laboral aplicable.
               </li>
             ) : (
               <li key={`${warning.employeeId}-${warning.code}`}>
-                <strong>{warning.employeeName}:</strong> {formatCompactHours(Math.round(warning.scheduledHours * 60))} brutas programadas, por encima de {warning.weeklyLimitHours} h semanales de referencia vigente al cierre de la semana. Revisá la distribución y las horas extra; el prototipo no liquida esta diferencia automáticamente.
+                <strong>{warning.employeeName}:</strong> {formatCompactHours(Math.round(warning.scheduledHours * 60))} brutas programadas, por encima de {warning.weeklyLimitHours} h semanales de referencia vigente al cierre de la semana. Revisa la distribución y las horas extra; el prototipo no liquida esta diferencia automáticamente.
               </li>
             ))}
           </ul>

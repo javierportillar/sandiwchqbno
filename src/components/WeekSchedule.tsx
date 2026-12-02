@@ -59,12 +59,12 @@ export function WeekSchedule({
       await exportWeeklySchedule({ week, schedules, branches, periods, shifts, branchFilter });
       setExportStatus({
         kind: 'success',
-        message: 'Se solicitó la descarga del borrador semanal. Revisá la descarga en tu navegador.'
+        message: 'Se solicitó la descarga del borrador semanal. Revisa la descarga en tu navegador.'
       });
     } catch {
       setExportStatus({
         kind: 'error',
-        message: 'No se pudo exportar el horario semanal. Revisá el navegador y volvé a intentar.'
+        message: 'No se pudo exportar el horario semanal. Revisa el navegador y vuelve a intentar.'
       });
     } finally {
       setExporting(false);

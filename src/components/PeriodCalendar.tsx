@@ -130,7 +130,7 @@ export function PeriodCalendar({ periods, initialMonth, creationError, onCreateP
         <div>
           <p className="period-calendar-eyebrow">Organización de nómina</p>
           <h3 id="period-calendar-title">Períodos de pago</h3>
-          <p className="period-calendar-intro">Elegí un rango en el calendario o creá una quincena para el mes visible.</p>
+          <p className="period-calendar-intro">Elige un rango en el calendario o crea una quincena para el mes visible.</p>
         </div>
         <div className="period-month-navigation" aria-label="Navegación mensual">
           <button className="subtle" type="button" aria-label="Mes anterior" disabled={previousMonthDisabled} onClick={() => moveMonth(-1)}>‹</button>
@@ -255,13 +255,13 @@ export function PeriodCalendar({ periods, initialMonth, creationError, onCreateP
         <aside className="period-calendar-side" aria-label="Crear un período">
           <section className="period-range-builder">
             <p className="period-calendar-eyebrow">Rango personalizado</p>
-            <h4>Elegí inicio y fin</h4>
-            <p className="period-builder-hint">Tocá una fecha inicial y luego una fecha final. El rango incluye ambos días.</p>
+            <h4>Elige inicio y fin</h4>
+            <p className="period-builder-hint">Toca una fecha inicial y luego una fecha final. El rango incluye ambos días.</p>
             <div className="period-selection-summary" aria-live="polite" aria-atomic="true">
               {!selectedRange.startDate ? (
                 <span>Sin fechas seleccionadas</span>
               ) : !selectedRange.endDate ? (
-                <><span>Inicio</span><strong>{formatCalendarDate(selectedRange.startDate, { day: 'numeric', month: 'long', year: 'numeric' })}</strong><small>Ahora elegí la fecha de fin.</small></>
+                <><span>Inicio</span><strong>{formatCalendarDate(selectedRange.startDate, { day: 'numeric', month: 'long', year: 'numeric' })}</strong><small>Ahora elige la fecha de fin.</small></>
               ) : (
                 <><span>Rango seleccionado</span><strong>{formatCalendarDate(selectedRange.startDate)} — {formatCalendarDate(selectedRange.endDate)}</strong><small>Ambas fechas quedan incluidas.</small></>
               )}
