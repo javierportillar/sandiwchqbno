@@ -89,6 +89,8 @@ export function EmployeeWeekCard({
   openCell,
   customizingCells,
   pendingBranches,
+  collapsed = false,
+  onToggleCollapse,
   actions
 }: {
   schedule: EmployeeWeekSchedule;
@@ -96,6 +98,8 @@ export function EmployeeWeekCard({
   openCell: string | null;
   customizingCells: Readonly<Record<string, boolean>>;
   pendingBranches: Readonly<Record<string, string>>;
+  collapsed?: boolean;
+  onToggleCollapse?: () => void;
   actions: EmployeeWeekActions;
 }) {
   const { employee, days, calculation } = schedule;
@@ -135,7 +139,7 @@ export function EmployeeWeekCard({
   const protectedCount = loadPreview?.skipped.filter(isProtectedWeeklyLoadSkip).length ?? 0;
 
   return (
-    <article className="employee-week-card">
+    <article className={`employee-week-card${collapsed ? ' is-collapsed' : ''}`}>
       <header className="employee-week-card-header">
         <div className="employee-week-identity">
           <div className="employee-week-avatar" aria-hidden="true">
@@ -154,16 +158,34 @@ export function EmployeeWeekCard({
             </div>
           </div>
         </div>
-        <div className="employee-week-summary">
-          <span>Horas asignadas</span>
-          <strong>{formatAssignedHours(calculation.assignedMinutes)}</strong>
-          <span className={`coverage-pill ${calculation.coverageStatus}`}>
-            {coverageLabel}
-          </span>
+        <div className="employee-week-header-right">
+          <div className="employee-week-summary">
+            <span>Horas asignadas</span>
+            <strong>{formatAssignedHours(calculation.assignedMinutes)}</strong>
+            <span className={`coverage-pill ${calculation.coverageStatus}`}>
+              {coverageLabel}
+            </span>
+          </div>
+          {onToggleCollapse && (
+            <button
+              type="button"
+              className="subtle employee-collapse-toggle"
+              aria-expanded={!collapsed}
+              aria-controls={`employee-week-body-${employee.id}`}
+              aria-label={collapsed ? `Expandir horarios de ${employee.fullName}` : `Minimizar horarios de ${employee.fullName}`}
+              onClick={onToggleCollapse}
+              title={collapsed ? 'Expandir horarios del empleado' : 'Minimizar horarios del empleado'}
+            >
+              <span>{collapsed ? 'Expandir' : 'Minimizar'}</span>
+              <span aria-hidden="true">{collapsed ? '＋' : '−'}</span>
+            </button>
+          )}
         </div>
       </header>
 
-      {(warningCount > 0 || calculation.coverageStatus === 'incomplete') && (
+      {!collapsed && (
+        <div className="employee-week-body" id={`employee-week-body-${employee.id}`}>
+          {(warningCount > 0 || calculation.coverageStatus === 'incomplete') && (
         <div className="employee-week-warnings" role="status">
           <strong>{warningCount ? `${warningCount} aviso(s) de revisión` : 'Semana incompleta'}</strong>
           {warningCount > 0 && (
@@ -356,6 +378,8 @@ export function EmployeeWeekCard({
           );
         })}
       </ol>
+        </div>
+      )}
     </article>
   );
 }

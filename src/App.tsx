@@ -499,6 +499,23 @@ function AppContent({ initial, persist, backupCallbacks }: {
   const [customizingCells, setCustomizingCells] = useState<Record<string, boolean>>({});
   const [pendingBranches, setPendingBranches] = useState<Record<string, string>>({});
   const [collapsedBranches, setCollapsedBranches] = useState<Set<string>>(() => new Set());
+  const [collapsedEmployees, setCollapsedEmployees] = useState<Set<string>>(() => new Set());
+  const toggleEmployeeCollapsed = (employeeId: string) =>
+    setCollapsedEmployees((prev) => {
+      const next = new Set(prev);
+      if (next.has(employeeId)) next.delete(employeeId);
+      else next.add(employeeId);
+      return next;
+    });
+  const setEmployeesCollapsed = (employeeIds: string[], collapse: boolean) =>
+    setCollapsedEmployees((prev) => {
+      const next = new Set(prev);
+      for (const id of employeeIds) {
+        if (collapse) next.add(id);
+        else next.delete(id);
+      }
+      return next;
+    });
   const [openCell, setOpenCell] = useState<string | null>(null);
   const [activeBrush, setActiveBrush] = useState<BrushKind>(null);
   const [sessionAssignments, setSessionAssignments] = useState<SessionAssignment[]>([]);
@@ -1953,6 +1970,9 @@ function AppContent({ initial, persist, backupCallbacks }: {
                   else next.add(branchId);
                   return next;
                 })}
+                collapsedEmployees={collapsedEmployees}
+                onToggleEmployee={toggleEmployeeCollapsed}
+                onSetEmployeesCollapsed={setEmployeesCollapsed}
                 openCell={openCell}
                 customizingCells={customizingCells}
                 pendingBranches={pendingBranches}
@@ -2104,11 +2124,32 @@ function AppContent({ initial, persist, backupCallbacks }: {
                           </td>
                         </tr>
                         {!isCollapsed &&
-                          branchEmployees.map((employee) => (
-                            <tr key={employee.id}>
+                          branchEmployees.map((employee) => {
+                            const isEmployeeCollapsed = collapsedEmployees.has(employee.id);
+                            const assignedDaysCount = selectedPeriod
+                              ? periodDates.filter((date) => {
+                                  const s = shiftsByKey.get(buildShiftKey(employee.id, selectedPeriod.id, date));
+                                  return Boolean(s && !isEmptyShift(s));
+                                }).length
+                              : 0;
+                            return (
+                            <tr key={employee.id} className={isEmployeeCollapsed ? 'quincena-row-collapsed' : ''}>
                               <td>
                                 <div className="grid">
-                                  <strong>{employee.fullName}</strong>
+                                  <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+                                    <strong>{employee.fullName}</strong>
+                                    <button
+                                      type="button"
+                                      className="subtle employee-collapse-toggle"
+                                      aria-expanded={!isEmployeeCollapsed}
+                                      aria-label={isEmployeeCollapsed ? `Expandir quincena de ${employee.fullName}` : `Minimizar quincena de ${employee.fullName}`}
+                                      onClick={() => toggleEmployeeCollapsed(employee.id)}
+                                      title={isEmployeeCollapsed ? 'Mostrar días' : 'Minimizar días'}
+                                    >
+                                      <span>{isEmployeeCollapsed ? 'Expandir' : 'Minimizar'}</span>
+                                      <span aria-hidden="true">{isEmployeeCollapsed ? '＋' : '−'}</span>
+                                    </button>
+                                  </div>
                                   {!employee.active && <small>Inactivo — visible para revisión de turnos</small>}
                                   <div className="row" style={{ gap: 6 }}>
                                     <span
@@ -2122,10 +2163,13 @@ function AppContent({ initial, persist, backupCallbacks }: {
                                       </small>
                                     )}
                                     <small className="muted">básico {pesos(employee.baseMonthlySalary)}</small>
+                                    {isEmployeeCollapsed && (
+                                      <span className="badge">{assignedDaysCount}/{periodDates.length} días con asignación</span>
+                                    )}
                                   </div>
                                 </div>
                               </td>
-                              {periodDates.map((date) => {
+                              {!isEmployeeCollapsed && periodDates.map((date) => {
                                 const shift =
                                   selectedPeriod &&
                                   shiftsByKey.get(buildShiftKey(employee.id, selectedPeriod.id, date));
@@ -2304,7 +2348,8 @@ function AppContent({ initial, persist, backupCallbacks }: {
                                 );
                               })}
                             </tr>
-                          ))}
+                            );
+                          })}
                       </Fragment>
                     );
                   })}

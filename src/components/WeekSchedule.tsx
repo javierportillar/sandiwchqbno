@@ -20,6 +20,9 @@ export function WeekSchedule({
   branchFilter,
   collapsedBranches,
   onToggleBranch,
+  collapsedEmployees,
+  onToggleEmployee,
+  onSetEmployeesCollapsed,
   openCell,
   customizingCells,
   pendingBranches,
@@ -33,6 +36,9 @@ export function WeekSchedule({
   branchFilter: string;
   collapsedBranches: ReadonlySet<string>;
   onToggleBranch: (branchId: string) => void;
+  collapsedEmployees?: ReadonlySet<string>;
+  onToggleEmployee?: (employeeId: string) => void;
+  onSetEmployeesCollapsed?: (employeeIds: string[], collapse: boolean) => void;
   openCell: string | null;
   customizingCells: Readonly<Record<string, boolean>>;
   pendingBranches: Readonly<Record<string, string>>;
@@ -46,6 +52,10 @@ export function WeekSchedule({
   )).length;
   const weekDates = getScheduleWeekDates(week);
   const missingQuincenas = getMissingQuincenasForDates(weekDates, periods);
+  const visibleEmployeeIds = schedules.map((item) => item.employee.id);
+  const allVisibleCollapsed = visibleEmployeeIds.length > 0 &&
+    Boolean(collapsedEmployees) &&
+    visibleEmployeeIds.every((id) => collapsedEmployees!.has(id));
 
   useEffect(() => {
     setExportStatus(null);
@@ -82,6 +92,15 @@ export function WeekSchedule({
         {needingReview > 0 && <span>{needingReview} empleado(s) tienen datos que requieren revisión.</span>}
         <small>Las horas asignadas son una suma de tramos programados; no son horas trabajadas ni pagadas.</small>
         <div className="week-schedule-export-actions">
+          {onSetEmployeesCollapsed && schedules.length > 0 && (
+            <button
+              className="subtle week-collapse-all-button"
+              type="button"
+              onClick={() => onSetEmployeesCollapsed(visibleEmployeeIds, !allVisibleCollapsed)}
+            >
+              {allVisibleCollapsed ? 'Expandir empleados' : 'Minimizar empleados'}
+            </button>
+          )}
           <button
             className="subtle week-schedule-export-button"
             type="button"
@@ -162,6 +181,8 @@ export function WeekSchedule({
                     openCell={openCell}
                     customizingCells={customizingCells}
                     pendingBranches={pendingBranches}
+                    collapsed={Boolean(collapsedEmployees?.has(schedule.employee.id))}
+                    onToggleCollapse={onToggleEmployee ? () => onToggleEmployee(schedule.employee.id) : undefined}
                     actions={actions}
                   />
                 ))}
@@ -196,6 +217,8 @@ export function WeekSchedule({
                   openCell={openCell}
                   customizingCells={customizingCells}
                   pendingBranches={pendingBranches}
+                  collapsed={Boolean(collapsedEmployees?.has(schedule.employee.id))}
+                  onToggleCollapse={onToggleEmployee ? () => onToggleEmployee(schedule.employee.id) : undefined}
                   actions={actions}
                 />
               ))}

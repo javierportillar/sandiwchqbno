@@ -4103,3 +4103,58 @@ input:focus-visible {
     display: none;
   }
 }
+
+/* ==========================================================================
+   Collapsible Employee Cards & Rows in Horarios
+   ========================================================================== */
+
+.week-schedule-export-actions {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.week-collapse-all-button {
+  font-weight: 600;
+  color: #334155;
+  white-space: nowrap;
+}
+
+.employee-week-header-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.employee-collapse-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  font-size: 0.78rem;
+  font-weight: 650;
+  color: #334155;
+  border-radius: 999px;
+  min-height: 32px;
+  white-space: nowrap;
+}
+
+.employee-week-body {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.employee-week-card.is-collapsed .employee-week-card-header {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+@media (max-width: 420px) {
+  .employee-week-header-right {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+  }
+}

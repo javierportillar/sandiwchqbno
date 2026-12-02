@@ -435,4 +435,42 @@ describe('week-first schedule interface', () => {
     ]);
     expect([summary.getCell('A9').value, summary.getCell('A10').value]).not.toContain('Other Branch Employee');
   });
+
+  it('allows collapsing and expanding individual employees and all employees in Horarios', async () => {
+    const secondEmployee: Employee = {
+      ...employee,
+      id: 'emp-second',
+      fullName: 'Second Employee'
+    };
+    setup(
+      [makeShift('anchor-1', '2026-01-15', firstHalf.id)],
+      [firstHalf, secondHalf],
+      [employee, secondEmployee]
+    );
+    await mount();
+    openWeekSchedule();
+
+    const collapseFirst = screen.getByRole('button', { name: 'Minimizar horarios de Test Employee' });
+    expect(collapseFirst.getAttribute('aria-expanded')).toBe('true');
+    expect(document.getElementById(`employee-week-body-${employee.id}`)).toBeTruthy();
+
+    fireEvent.click(collapseFirst);
+    expect(screen.getByRole('button', { name: 'Expandir horarios de Test Employee' }).getAttribute('aria-expanded')).toBe('false');
+    expect(document.getElementById(`employee-week-body-${employee.id}`)).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Test Employee' })).toBeTruthy();
+    expect(document.getElementById(`employee-week-body-${secondEmployee.id}`)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Minimizar empleados' }));
+    expect(document.getElementById(`employee-week-body-${secondEmployee.id}`)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Expandir empleados' }));
+    expect(document.getElementById(`employee-week-body-${employee.id}`)).toBeTruthy();
+    expect(document.getElementById(`employee-week-body-${secondEmployee.id}`)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Quincena y pincel' }));
+    const collapseQuincena = screen.getByRole('button', { name: 'Minimizar quincena de Test Employee' });
+    expect(collapseQuincena.getAttribute('aria-expanded')).toBe('true');
+    fireEvent.click(collapseQuincena);
+    expect(screen.getByRole('button', { name: 'Expandir quincena de Test Employee' }).getAttribute('aria-expanded')).toBe('false');
+    expect(screen.getByText(/1\/15 días con asignación/)).toBeTruthy();
+  });
 });
